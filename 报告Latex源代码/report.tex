@@ -1,6 +1,6 @@
 % !TeX program = lualatex
 % 本文件请使用 LuaLaTeX 编译（推荐连续编译两次以更新交叉引用）。
-\documentclass[12pt,a4paper,fontset=fandol]{ctexart}
+\documentclass[12pt,a4paper,fontset=windows]{ctexart}
 
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,array,tabularx,caption}
@@ -54,11 +54,11 @@
   \hline
   \formrow 项目题目 & 方形工业烟囱二维稳态导热与防酸露点设计的数值求解与分析 \\
   \hline
-  \formrow 小组编号 & *班*组（请按实际分组填写） \\
+  \formrow 小组编号 & 6班6组\\
   \hline
-  \formrow 专业方向 & 能源动力 / 热能工程与传热传质 \\
+  \formrow 专业方向 & 能源动力 /  \\
   \hline
-  \formrow 指导教师（如有） & （按实际情况填写） \\
+  \formrow 指导教师（如有） &  \\
   \hline
   \formrow 提交日期 & 2026 年 12 月 \\
   \hline
@@ -74,15 +74,15 @@
   \hline
   \formrow[0.65cm]\textbf{姓名} & \textbf{学号} & \textbf{学院} & \textbf{专业/研究方向} & \centering\arraybackslash\textbf{主要分工} \\
   \hline
-  \formrow[0.58cm] & & & & 物理建模、控制体离散推导、报告统稿 \\
+  \formrow[0.58cm] 成员1&匿名 &能源与环境学院 &动力工程与工程热物理 &  \\
   \hline
-  \formrow[0.58cm] & & & & 线性求解器编写与收敛性、假收敛试验 \\
+  \formrow[0.58cm] 成员2&匿名 &能源与环境学院 &碳中和科学技术 &  \\
   \hline
-  \formrow[0.58cm] & & & & 网格无关性验证、能量守恒与误差分析 \\
+  \formrow[0.58cm] 成员3&匿名  &能源与环境学院 &供热、供燃气、通风及空调工程  & 物理建模、控制体离散推导、报告统稿 \\
   \hline
-  \formrow[0.58cm] & & & & 参数扫描、临界求根、保温改造仿真与绘图 \\
+  \formrow[0.58cm] 成员4&匿名 &土木工程学院 &工程力学 &  \\
   \hline
-  \formrow[0.58cm] & & & & LaTeX 排版校对与复现核查 \\
+  \formrow[0.58cm] 成员5&匿名 & & &  \\
   \hline
 \end{tabularx}}}
 
@@ -205,48 +205,60 @@
 
 \subsection{所采用的数值方法}
 
-\paragraph{均匀正交网格与控制体积离散。}在 \(1/4\) 对称域 \(\Omega\) 上划分步长为 \(\Delta x=\Delta y=h\) 的均匀正交网格，选取可整除 \(a,b,c\) 的网格步长，记 \(n_a=a/h,\, n_b=b/h,\, n_c=c/h\)。剔除位于烟道空腔内部的节点（\(i<n_a\) 且 \(j<n_a\)）后，活跃固体节点总数为 \(N=(n_c+1)^2-n_a^2\)。节点按行优先（先 \(j\) 后 \(i\)）连续编号，使系数矩阵的非零元集中于半带宽 \(b_w=n_c+1\) 的带状区域内。
+\paragraph{区域离散化与元体（控制容积）划分。}依据《传热学》第~4 章关于导热问题数值求解的基本思想\cite{yang2006}，用平行于 \(x,y\) 坐标轴的网格线将 \(1/4\) 对称计算域 \(\Omega\) 离散为步长 \(\Delta x=\Delta y=h\) 的均分正交网格，选取可整除 \(a,b,c\) 的步长并记 \(n_a=a/h,\, n_b=b/h,\, n_c=c/h\)。网格线交点构成离散节点，按空间位置分为内节点、边界节点与双层交界面节点；剔除烟道空腔内部的非固体点（\(i<n_a\) 且 \(j<n_a\)）后，共有 \(N=(n_c+1)^2-n_a^2\) 个未知温度节点。由相邻节点连线的中垂线围成各节点所代表的有限大小区域，称为\textbf{元体}（又称\textbf{控制容积}）：内节点与平直双层交界面节点均代表 \(1\) 个完整元体（\(h\times h\)），平直边界节点代表 \(1/2\) 个元体，外部角点代表 \(1/4\) 个元体，内部角点代表 \(3/4\) 个元体。
 
-空间离散采用传热数值计算中常用的顶点中心控制体积热平衡法（Vertex-Centered FVM）\cite{patankar1980}。记网格单元 \([c_ih,(c_i+1)h]\times[c_jh,(c_j+1)h]\) 的导热系数为 \(k(c_i,c_j)\)（空腔与域外取 \(0\)，砖层取 \(k_1\)，保温层取 \(k_2\)）。节点 \(P=(i,j)\) 与东邻节点 \(E=(i+1,j)\) 之间的控制体交界面长为 \(h\)，上、下半段各长 \(h/2\) 并分属两个相邻单元，故两点间的单位高度等效导热电导为
+\paragraph{热平衡法建立离散方程。}针对同时包含第三类对流边界、内部/外部角点及双层异质交界面的稳态无内热源导热问题，采用《传热学》第~4 章物理概念清晰的\textbf{热平衡法}（顶点中心控制容积法）\cite{yang2006,patankar1980}建立各节点离散方程。垂直纸面方向取单位高度，统一约定\textbf{热量导入元体为正}。记网格单元 \([c_ih,(c_i+1)h]\times[c_jh,(c_j+1)h]\) 的导热系数为 \(k(c_i,c_j)\)（空腔与域外取 \(0\)，砖层取 \(k_1\)，保温层取 \(k_2\)）。对节点 \(P=(i,j)\) 及其东、西、北、南邻点 \(E,W,N,S\)，元体四个虚线界面（记为 \(e,w,n,s\)）上的导热热流量按傅里叶定律离散计算。以东界面 \(e\) 为例，界面总长 \(\Delta y=h\)，上、下半段各长 \(h/2\) 并分别位于单元 \((i,j)\) 与 \((i,j-1)\) 中，节点间距为 \(\Delta x=h\)，故由节点 \(E\) 经界面 \(e\) 导入元体 \(P\) 的单位高度导热热流量为
 \begin{equation}
-  G_e = \frac{1}{2}k(i,j-1) + \frac{1}{2}k(i,j),
+  \Phi_e = \left[k(i,j-1)\frac{h/2}{h} + k(i,j)\frac{h/2}{h}\right](T_E - T_P) = G_e(T_E - T_P),
+  \qquad G_e = \frac{1}{2}k(i,j-1) + \frac{1}{2}k(i,j),
+  \label{eq:heat_flux_e}
 \end{equation}
-其余三个方向的 \(G_w, G_n, G_s\) 依同理定义。依据稳态控制体净流入热量为零的能量平衡原理，可建立 6 类典型节点的离散方程（图~\ref{fig:cv}，其中边界与界面方程以对应典型方位为例，其余对称方位同理）：
+其中 \(G_e\) 为节点 \(P,E\) 间的单位高度\textbf{等效热导}（单位 \(\mathrm{W/(m\cdot K)}\)）；其余三个方向的导热热流量 \(\Phi_w,\Phi_n,\Phi_s\) 及等效热导 \(G_w,G_n,G_s\) 依同理定义。
+
+对内节点与双层交界面节点，稳态能量守恒要求导入元体的净热流量为零，即 \(\Phi_e+\Phi_w+\Phi_n+\Phi_s=0\)；对边界节点，因仅内节点方程组不含边界温度关系而不封闭，需按《传热学》第~4.3 节方法\cite{yang2006}将第二、三类边界条件统一以导入元体的边界热流密度 \(q_{\mathrm{w}}\) 表示，使元体热平衡写为 \(\Phi_e+\Phi_w+\Phi_n+\Phi_s+q_{\mathrm{w}}\ell_P=0\)（\(\ell_P\) 为该元体暴露于边界的控制边长）。其中，对称绝热边界取 \(q_{\mathrm{w}}=0\)；第三类对流边界代入牛顿冷却公式，内壁 \(\Gamma_{\mathrm{in}}\) 取 \(q_{\mathrm{w}}=h_1(T_{\infty,1}-T_P)\)，外壁 \(\Gamma_{\mathrm{out}}\) 取 \(q_{\mathrm{w}}=h_2(T_{\infty,2}-T_P)\)。由此可得 6 类典型节点的离散方程（图~\ref{fig:cv}，其中边界与界面方程以对应典型方位为例，其余对称方位同理）：
 \begin{align}
-  \text{1）均质内点：}\;\; & 4k\,T_P - k(T_E+T_W+T_N+T_S) = 0, \label{eq:disc_int}\\
-  \text{2）对称绝热（\(y=0\)）：}\;\; & 2k\,T_P - k\,T_N - \frac{k}{2}(T_E+T_W) = 0, \label{eq:disc_sym}\\
-  \text{3）对流平壁（\(x=a\)）：}\;\; & (2k_1 + h_1 h)T_P - k_1 T_E - \frac{k_1}{2}(T_N+T_S) = h_1 h\,T_{\infty,1}, \label{eq:disc_conv}\\
-  \text{4）内凹角点：}\;\; & (3k_1 + h_1 h)T_P - k_1(T_E+T_N) - \frac{k_1}{2}(T_W+T_S) = h_1 h\,T_{\infty,1}, \label{eq:disc_incor}\\
-  \text{5）外凸角点：}\;\; & (k_{\mathrm{out}} + h_2 h)T_P - \frac{k_{\mathrm{out}}}{2}(T_W+T_S) = h_2 h\,T_{\infty,2}, \label{eq:disc_outcor}\\
-  \text{6）双层界面（\(x=b\)）：}\;\; & 2(k_1+k_2)T_P - k_1 T_W - k_2 T_E - \frac{k_1+k_2}{2}(T_N+T_S) = 0. \label{eq:disc_iface}
+  \text{1）均质内节点：}\;\; & 4k\,T_P - k(T_E+T_W+T_N+T_S) = 0, \label{eq:disc_int}\\
+  \text{2）对称绝热边界（\(y=0\)）：}\;\; & 2k\,T_P - k\,T_N - \frac{k}{2}(T_E+T_W) = 0, \label{eq:disc_sym}\\
+  \text{3）平直对流边界（\(x=a\)）：}\;\; & (2k_1 + h_1 h)T_P - k_1 T_E - \frac{k_1}{2}(T_N+T_S) = h_1 h\,T_{\infty,1}, \label{eq:disc_conv}\\
+  \text{4）内部角点（内凹角点）：}\;\; & (3k_1 + h_1 h)T_P - k_1(T_E+T_N) - \frac{k_1}{2}(T_W+T_S) = h_1 h\,T_{\infty,1}, \label{eq:disc_incor}\\
+  \text{5）外部角点（外凸角点）：}\;\; & (k_{\mathrm{out}} + h_2 h)T_P - \frac{k_{\mathrm{out}}}{2}(T_W+T_S) = h_2 h\,T_{\infty,2}, \label{eq:disc_outcor}\\
+  \text{6）双层交界面（\(x=b\)）：}\;\; & 2(k_1+k_2)T_P - k_1 T_W - k_2 T_E - \frac{k_1+k_2}{2}(T_N+T_S) = 0. \label{eq:disc_iface}
 \end{align}
+注：式~\eqref{eq:disc_conv}--\eqref{eq:disc_outcor} 两端同除 \(k_1/2\) 或 \(k_{\mathrm{out}}/2\) 后，即可化为《传热学》教材中含网格毕渥数（\(h_1 h/k_1\) 或 \(h_2 h/k_{\mathrm{out}}\)）的标准无量纲形式\cite{yang2006}；本文在方程组装时保留原始能量平衡量纲而不对边界方程乘以任意缩放系数，以保持全矩阵的对称性。
 
 \begin{figure}[!htb]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig2_control_volumes.pdf}
-  \caption{顶点中心控制体积热平衡离散示意图：涵盖均质内点、对称绝热边界、对流平面边界、内凹/外凸对流角点及双层异质材料交界面 6 类典型节点及其能量平衡方程。}
+  \caption{热平衡法（顶点中心控制容积法）离散示意图：涵盖均质内节点、对称绝热边界、平直对流边界、内部/外部对流角点及双层异质材料交界面 6 类典型节点及其能量平衡方程。}
   \label{fig:cv}
 \end{figure}
 
-上述离散格式未对边界方程乘以任意缩放系数，而是完整保留了原始物理热平衡尺度。由此保证任意相邻节点间的导热电导具有互易性，即 \(a_{uv}=a_{vu}=-G_{uv}\le 0\)（\(u\neq v\)），对角元满足 \(a_{uu}=\sum_{v\neq u}G_{uv}+h_{\mathrm{conv}}\ell_u>0\)（非对流节点取 \(h_{\mathrm{conv}}=0\)）。对任意非零向量 \(\mathbf{x}\in\mathbb{R}^N\)，有
+\paragraph{封闭代数方程组、矩阵性质与离散能量守恒。}将全部 \(N\) 个未知节点按行优先（先 \(j\) 后 \(i\)）连续编号为 \(u,v\in\{1,\dots,N\}\)，式~\eqref{eq:disc_int}--\eqref{eq:disc_iface} 共同构成封闭的线性代数方程组
+\begin{equation}
+  A\mathbf{T} = \mathbf{b},
+  \label{eq:linear_system}
+\end{equation}
+其中 \(A=(a_{uv})\in\mathbb{R}^{N\times N}\) 为系数矩阵（非零元集中于半带宽 \(b_w=n_c+1\) 的稀疏带状区域内），\(\mathbf{T}=(T_1,\dots,T_N)^T\in\mathbb{R}^N\) 为未知节点温度向量，\(\mathbf{b}\in\mathbb{R}^N\) 为由对流边界已知项组成的右端项向量。记任意相邻活跃节点 \(u,v\) 间的单位高度等效热导为 \(G_{uv}=G_{vu}\ge 0\)（即对应方向上的 \(G_e,G_w,G_n,G_s\)），节点 \(u\) 的边界控制边长为 \(\ell_u\)（在平直对流边界内点以及内部、外部角点处均为 \(h\)，其中角点由相邻两条边各贡献 \(h/2\) 汇合而成；在对称轴端点处为 \(h/2\)；其余非对流节点取 \(\ell_u=0\)），对应对流换热系数为 \(h_{\mathrm{conv}}\)（在 \(\Gamma_{\mathrm{in}}\) 上取 \(h_1\)，在 \(\Gamma_{\mathrm{out}}\) 上取 \(h_2\)，其余节点取 \(0\)）。
+
+由于全部方程均严格保留了原始物理热平衡尺度，相邻节点间的等效热导具有互易性，从而矩阵元素满足：非对角元 \(a_{uv}=a_{vu}=-G_{uv}\le 0\)（\(u\neq v\)），主对角元 \(a_{uu}=\sum_{v\neq u}G_{uv}+h_{\mathrm{conv}}\ell_u > 0\)。这与《传热学》第~4.3 节的结论一致：采用热平衡法导出离散方程并选取中心节点温度作为未知量时，系数矩阵天然满足\textbf{主对角占优}条件，可保证迭代求解收敛\cite{yang2006}。进一步，对任意非零向量 \(\mathbf{x}=(x_1,\dots,x_N)^T\in\mathbb{R}^N\)，有
 \begin{equation}
   \mathbf{x}^T A \mathbf{x} = \sum_{(u,v)\in\mathcal{E}} G_{uv}(x_u - x_v)^2 + \sum_{u\in\Gamma_{\mathrm{in}}} h_1\ell_u x_u^2 + \sum_{u\in\Gamma_{\mathrm{out}}} h_2\ell_u x_u^2 > 0,
 \end{equation}
-其中 \(\mathcal{E}\) 为所有相邻活跃节点组成的无向边集合。因此，系数矩阵 \(A\) 为对称正定（SPD）的不可约对角占优 M-矩阵，既保证了解的存在唯一性，又严格满足共轭梯度法的适用前提。此外，将线性系统 \(A\mathbf{T}=\mathbf{b}\) 的全部方程求和，内部相邻节点间的导热通量项成对抵消，从而得到全局离散能量守恒恒等式：
+其中 \(\mathcal{E}\) 为所有相邻活跃节点组成的无向边集合。因此，\(A\) 为对称正定（SPD）的不可约对角占优 M-矩阵，既保证了解的存在唯一性，又严格满足共轭梯度法的适用前提。此外，将线性系统~\eqref{eq:linear_system} 的全部方程求和，内部相邻节点间的导热热流量成对抵消，直接得到全局离散能量守恒恒等式：
 \begin{equation}
-  \sum_{u\in\Gamma_{\mathrm{in}}} h_1 \ell_u \bigl(T_{\infty,1} - T_u\bigr) = \sum_{u\in\Gamma_{\mathrm{out}}} h_2 \ell_u \bigl(T_u - T_{\infty,2}\bigr),
+  \sum_{u\in\Gamma_{\mathrm{in}}} h_1 \ell_u \bigl(T_{\infty,1} - T_u\bigr) = \sum_{u\in\Gamma_{\mathrm{out}}} h_2 \ell_u \bigl(T_u - T_{\infty,2}\bigr).
   \label{eq:discrete_energy_id}
 \end{equation}
-其中控制边长 \(\ell_u\) 在对流平壁内点以及内凹、外凸角点处均为 \(h\)（角点由相邻两条边各贡献 \(h/2\) 汇合而成），在对称轴端点处为 \(h/2\)。该边长权重与复化梯形求积公式完全一致，因而在代数方程组充分收敛的条件下，复化梯形积分所得的内壁吸热量与外壁散热量在理论上必然在机器精度范围内相等。
+可见边界控制边长 \(\ell_u\) 的权重分布与复化梯形求积公式完全一致，因而在代数方程组充分收敛的条件下，复化梯形积分所得的内壁吸热量与外壁散热量在理论上必然在机器精度范围内相等。
 
-\paragraph{线性方程组求解器与停机准则。}系数矩阵 \(A\) 高度稀疏，每行至多含 5 个非零元，且条件数随网格加密按 \(\kappa_2(A)=O(h^{-2})\) 增长。为比较不同类型线性求解器的数值特性，本文在 Python 中自主实现了 4 种经典算法，并以 SciPy 稀疏直接求解器 \texttt{spsolve} 作为参考解：直接法采用列主元高斯消元法（GEPP，计算量约 \(2N^3/3\)）；定常迭代法采用 Jacobi 与 Gauss--Seidel（GS）迭代（对应分裂 \(A=D-L-U\)，五点离散格式满足 \(\rho(B_{\mathrm{GS}})=\rho(B_J)^2\)）\cite{li2008}；Krylov 子空间法采用共轭梯度法（CG）。CG 每步仅需一次稀疏矩阵向量乘与两次向量内积，其迭代步数按 \(O(\sqrt{\kappa_2})=O(h^{-1})\) 增长，相较定常迭代的 \(O(h^{-2})\) 具有显著的收敛优势\cite{saad2003}。
+\paragraph{代数方程组求解方法与收敛判据。}系数矩阵 \(A\) 高度稀疏（每行至多含 5 个非零元），且条件数随网格加密按 \(\kappa_2(A)=O(h^{-2})\) 增长。按《传热学》第~4.3 节分类\cite{yang2006}，离散代数方程组的求解方法分为\textbf{直接解法}（经有限次运算获精确解，如高斯消去法，但节点较多时内存与计算量开销较大）和\textbf{迭代法}（先设定迭代初场 \(\mathbf{T}^{(0)}\)，在迭代过程中逐次改进直至满足收敛判据）两大类。为系统比较不同算法的数值特性，本文在 Python 中自主实现了 4 种经典求解器，并以 SciPy 稀疏直接求解器 \texttt{spsolve} 作为参考解：直接解法采用列主元高斯消元法（GEPP，计算量约 \(2N^3/3\)）；定常迭代法采用《传热学》重点介绍的高斯--赛德尔（Gauss--Seidel，GS）迭代法（每次计算均代入节点温度最新值）以及雅可比（Jacobi）迭代法（对应分裂 \(A=D-L-U\)，五点格式满足 \(\rho(B_{\mathrm{GS}})=\rho(B_J)^2\)）\cite{li2008}；Krylov 子空间法采用共轭梯度法（CG），每步仅需一次稀疏矩阵向量乘与两次向量内积，迭代步数按 \(O(\sqrt{\kappa_2})=O(h^{-1})\) 增长，相较定常迭代的 \(O(h^{-2})\) 具有显著优势\cite{saad2003}。
 
-迭代求解中的停机准则直接影响代数解的真实精度。对于谱半径接近 \(1\) 的慢收敛定常迭代（如 Jacobi），若采用相邻步差准则 \(\|\mathbf{T}^{(k)}-\mathbf{T}^{(k-1)}\|_\infty < \varepsilon\)，由后验误差估计
+关于迭代过程是否已经收敛的判据，《传热学》第~4.3 节给出了以相邻两次迭代值之差为基础的绝对偏差（\(\max_u|T_u^{(k)}-T_u^{(k-1)}|\le\varepsilon\)）与相对偏差准则\cite{yang2006}。然而，对于谱半径接近 \(1\) 的慢收敛定常迭代（如 Jacobi），若仅采用相邻步差准则 \(\|\mathbf{T}^{(k)}-\mathbf{T}^{(k-1)}\|_\infty < \varepsilon\)，由后验误差估计
 \begin{equation}
   \|\mathbf{T}^{(k)} - \mathbf{T}^\ast\|_\infty \approx \frac{\rho(B)}{1-\rho(B)}\,\|\mathbf{T}^{(k)} - \mathbf{T}^{(k-1)}\|_\infty,
   \label{eq:false_conv}
 \end{equation}
-当 \(\rho(B_J)\approx 0.9891\) 时，误差放大因子高达 \(91.1\)。此时单步增量虽已小于设定容差，真实误差仍可能高出近两个数量级，从而引发“假收敛”。为此，本文统一采用无穷范数相对残差准则 \(\|\mathbf{b}-A\mathbf{T}^{(k)}\|_\infty / \|\mathbf{b}\|_\infty < \varepsilon\)：求解器性能对比取 \(\varepsilon=10^{-10}\)，参数扫描与非线性求根取 \(\varepsilon=10^{-11}\)。
+当 \(\rho(B_J)\approx 0.9891\) 时，误差放大因子高达 \(91.1\)。此时单步增量虽已小于设定容差，真实代数误差仍可能高出近两个数量级，从而引发“假收敛”。为此，本文统一采用无穷范数相对残差准则 \(\|\mathbf{b}-A\mathbf{T}^{(k)}\|_\infty / \|\mathbf{b}\|_\infty < \varepsilon\)：求解器性能对比取 \(\varepsilon=10^{-10}\)，参数扫描与非线性求根取 \(\varepsilon=10^{-11}\)。
 
 \paragraph{后处理数值微积分、外推与非线性求根。}求得节点温度场后，温度梯度 \(\nabla T\) 在固体内点采用二阶中心差分、在边界采用二阶三点单侧差分计算，进而由傅里叶定律确定局部热流密度。全截面单位高度吸热量 \(Q_{\mathrm{in}}\) 与散热量 \(Q_{\mathrm{out}}\) 分别采用复化梯形公式和复化 Simpson 公式（区间数为奇数时，末三区间衔接 Simpson \(3/8\) 法则）沿 \(\Gamma_{\mathrm{in}}, \Gamma_{\mathrm{out}}\) 积分求得。光滑解析基准的收敛阶、三套倍密网格 \((h,\, h/2,\, h/4)\) 的 Richardson 观测阶与外推值，以及临界导热系数求根方程分别表示为
 \begin{align*}
@@ -268,11 +280,11 @@
     \toprule
     课程内容 & 在本项目中的作用 \\
     \midrule
-    偏微分方程有限体积离散 & 将 \(1/4\) 对称 L 型域导热方程及交界面条件离散为 SPD 稀疏系统 \\
+    偏微分方程热平衡离散 & 用控制容积热平衡法将 \(1/4\) 对称 L 型域导热方程及交界面条件离散为 SPD 稀疏系统 \\
     线性方程组直接法与迭代法 & 实现并对比 GEPP、Jacobi、Gauss--Seidel 与共轭梯度法（CG） \\
     矩阵谱半径与假收敛分析 & 由 \(\kappa_2(A)\) 与 \(\rho(B_J)\) 解释收敛速度及步差判据的误差放大效应 \\
     数值积分与数值微分 & 用复化梯形/Simpson 积分核算总散热量与能量守恒，用二阶差分求热流 \\
-    误差阶验证与外推 & 由解析解检验 \(O(h^2)\) 精度，用 Richardson 外推评估内凹角点网格误差 \\
+    误差阶验证与外推 & 由解析解检验 \(O(h^2)\) 精度，用 Richardson 外推评估内部角点网格误差 \\
     非线性方程求根 & 以二分法和割线法反求满足防酸露点限值的临界导热系数 \(k_{1,\max}\) \\
     \bottomrule
   \end{tabular}
@@ -284,7 +296,7 @@
 
 \begin{table}[!htb]
   \centering
-  \caption{面向过程程序文件与功能说明}
+  \caption{程序文件与功能说明}
   \label{tab:code_arch}
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
@@ -304,7 +316,7 @@
 以稀疏 CG 为核心的单工况计算流程如下：
 \begin{enumerate}[leftmargin=2em]
   \item 输入几何尺寸与热物性参数，生成 \(1/4\) 域活跃节点及其一维连续编号映射；
-  \item 遍历活跃节点，依据相邻半单元等效电导与边界对流边长组装 CSR 格式稀疏矩阵 \(A\) 及右端项 \(\mathbf{b}\)；
+  \item 遍历活跃节点，依据相邻半单元等效热导与边界对流边长组装 CSR 格式稀疏矩阵 \(A\) 及右端项 \(\mathbf{b}\)；
   \item 取零初值 \(\mathbf{T}^{(0)}=\mathbf{0}\) 执行稀疏 CG 迭代，直至无穷范数相对残差满足收敛容差 \(\varepsilon\)；
   \item 将解向量映射回二维网格，计算特征点温度、温度梯度与边界热流量积分，或嵌入外层循环执行参数扫描与求根。
 \end{enumerate}
@@ -322,7 +334,7 @@
   \caption{单位方板 Laplace 方程光滑解析解基准的网格收敛阶检验}
   \label{tab:benchmark}
   \footnotesize
-  \setlength{\tabcolsep}{7pt}
+  \setlength{\tabcolsep}{16pt}
   \begin{tabular}{ccccccc}
     \toprule
     \(n\) & \(h\) & \(N\) & \(e_\infty\) (\(\unitC\)) & \(p_\infty\) & \(e_{L_2}\) (\(\unitC\)) & \(p_{L_2}\) \\
@@ -440,7 +452,7 @@
   \caption{一维平壁解析基准与二维程序结果对比（\(a=4\,\mathrm{m}\)，\(h=0.01\,\mathrm{m}\)）}
   \label{tab:slab}
   \footnotesize
-  \setlength{\tabcolsep}{6pt}
+  \setlength{\tabcolsep}{20pt}
   \begin{tabular}{lcccc}
     \toprule
     工况与位置 & 数值解 (\(\unitC\)) & 解析解 (\(\unitC\)) & 绝对偏差 (\(\unitC\)) & CG 步数 \\
@@ -550,7 +562,7 @@
   \caption{参数扰动对内凹角点温度 \(T_{\mathrm{in,cor}}\) 的影响（\(h=0.01\,\mathrm{m}\)，括号内为相对基准的变化）}
   \label{tab:sens}
   \footnotesize
-  \setlength{\tabcolsep}{7pt}
+  \setlength{\tabcolsep}{20pt}
   \begin{tabular}{llcc}
     \toprule
     扰动参数 & 变化 & 单层原工况 (\(\unitC\)) & 外敷 \(40\,\mathrm{mm}\) (\(\unitC\)) \\
