@@ -54,7 +54,6 @@ def assemble_chimney(mesh, k1=1.40, k2=0.25, h1=30.0, T_inf1=180.0, h2=25.0, T_i
 
     for u, (i, j) in enumerate(mesh["idx_to_node"]):
         diag = 0.0
-        # 东、西、北、南四邻接点及共享半单元等效电导
         nbrs = [
             (i + 1, j, 0.5 * (cell_k(mesh, i, j - 1, k1, k2) + cell_k(mesh, i, j, k1, k2))),
             (i - 1, j, 0.5 * (cell_k(mesh, i - 1, j - 1, k1, k2) + cell_k(mesh, i - 1, j, k1, k2))),
@@ -68,7 +67,6 @@ def assemble_chimney(mesh, k1=1.40, k2=0.25, h1=30.0, T_inf1=180.0, h2=25.0, T_i
                 cols.append(n2i[(ni, nj)])
                 vals.append(-g)
 
-        # 内壁与外壁第三类对流边界（控制边长按角点/对称点自动取 h 或 h/2）
         len_in = 0.0
         if i == na and j <= na:
             len_in += (0.5 * h if j > 0 else 0.0) + (0.5 * h if j < na else 0.0)

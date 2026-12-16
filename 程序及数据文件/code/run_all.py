@@ -21,15 +21,11 @@ def main():
     data_dir.mkdir(parents=True, exist_ok=True)
     fig_dir.mkdir(parents=True, exist_ok=True)
 
-    print("[1/2] 运行试验一：收敛阶验证、网格无关性与线性求解器对比 (图 3-4)...")
+    print("[1/2] 运行试验一：几何与离散示意图、收敛阶验证、网格无关性与求解器对比 (图 1-4)...")
     res1 = run_exp1(data_dir, fig_dir)
 
-    print("[2/2] 运行试验二：基准诊断、k1 扫描与求根、双层保温改造 (图 5-7)...")
+    print("[2/2] 运行试验二：基准诊断、k1 扫描与临界值求根 (图 5-6)...")
     res2 = run_exp2(data_dir, fig_dir)
-
-    print("[3/3] 运行试验三：一维解析基准验证与参数敏感性分析 ...")
-    from exp3_validation import main as run_exp3
-    run_exp3()
 
     elapsed = time.perf_counter() - t0
     summary = {"exp1": res1, "exp2": res2, "total_elapsed_sec": elapsed}

@@ -1,9 +1,11 @@
-"""exp1_verify.py - 试验一：解析解收敛阶、烟囱网格无关性、求解器性能与假收敛检验。"""
+"""exp1_verify.py - 试验一：示意图（图 1–2）、解析解收敛阶、烟囱网格无关性、求解器性能与假收敛检验（图 3–4）。"""
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.gridspec as gridspec
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch, Polygon, Rectangle
 import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle
 import numpy as np
 
 from solver import (
@@ -12,39 +14,261 @@ from solver import (
     solve_jacobi, solve_scipy,
 )
 
-COLORS = {"navy": "#1D3557", "steel": "#3A7CA5", "crimson": "#B22222", "teal": "#2A7F62", "amber": "#C87528", "slate": "#5C6B73"}
-
 
 def setup_plot():
     plt.rcParams.update({
-        "font.family": "serif", "font.serif": ["STSong", "Times New Roman", "DejaVu Serif"],
-        "mathtext.fontset": "stix", "axes.unicode_minus": False, "font.size": 10.0,
-        "axes.titlesize": 10.6, "axes.labelsize": 9.8, "xtick.labelsize": 8.8,
-        "ytick.labelsize": 8.8, "legend.fontsize": 8.2, "xtick.direction": "in",
-        "ytick.direction": "in", "xtick.top": True, "ytick.right": True,
-        "axes.linewidth": 0.85, "grid.color": "#CBD5E1", "grid.linestyle": "--",
-        "grid.linewidth": 0.55, "grid.alpha": 0.55, "legend.framealpha": 0.94,
-        "legend.edgecolor": "#CBD5E1", "legend.fancybox": False,
-        "pdf.fonttype": 42, "ps.fonttype": 42,
+        "font.family": "serif",
+        # 宋体排首位以保证 PDF/PNG 中文完整渲染（mathtext 使用 STIX 期刊数学字体）
+        "font.serif": ["STSong", "SimSun", "Times New Roman", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "axes.unicode_minus": False,
+        "font.size": 9.5,
+        "axes.titlesize": 10.0,
+        "axes.titlepad": 7.0,
+        "axes.labelsize": 9.5,
+        "axes.labelpad": 5.0,
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "legend.fontsize": 8.2,
+        "xtick.direction": "in",
+        "ytick.direction": "in",
+        "xtick.top": True,
+        "ytick.right": True,
+        "xtick.major.width": 0.70,
+        "ytick.major.width": 0.70,
+        "xtick.minor.width": 0.50,
+        "ytick.minor.width": 0.50,
+        "xtick.major.size": 3.6,
+        "ytick.major.size": 3.6,
+        "xtick.minor.size": 2.0,
+        "ytick.minor.size": 2.0,
+        "axes.linewidth": 0.75,
+        "axes.edgecolor": "#222222",
+        "grid.color": "#D0D7DE",
+        "grid.linestyle": ":",
+        "grid.linewidth": 0.55,
+        "grid.alpha": 0.75,
+        "legend.frameon": False,
+        "legend.handlelength": 2.2,
+        "legend.labelspacing": 0.35,
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
     })
 
 
 def save_fig(fig, fig_dir, stem):
     for ax in fig.axes:
-        ax.tick_params(axis="both", which="both", labelcolor="black")
+        ax.tick_params(axis="both", which="both", colors="#222222", labelcolor="#111111")
         for label in (ax.title, ax.xaxis.label, ax.yaxis.label,
                       ax.xaxis.get_offset_text(), ax.yaxis.get_offset_text()):
-            label.set_color("black")
+            label.set_color("#111111")
     fig_dir.mkdir(parents=True, exist_ok=True)
-    fig.savefig(fig_dir / f"{stem}.pdf", bbox_inches="tight")
-    fig.savefig(fig_dir / f"{stem}.png", dpi=300, bbox_inches="tight")
+    fig.savefig(fig_dir / f"{stem}.pdf", bbox_inches="tight", pad_inches=0.06)
+    fig.savefig(fig_dir / f"{stem}.png", dpi=300, bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
+
+
+def draw_fig1(fig_dir):
+    """绘制图 1：方形烟囱横截面几何模型与 1/4 对称计算域（纯黑白工程制图风）。"""
+    setup_plot()
+    BLACK = "#000000"
+    plt.rcParams["hatch.linewidth"] = 0.40
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.9))
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.91, bottom=0.20, wspace=0.24)
+
+    # (a) 全截面结构与对称轴
+    ax1.add_patch(Rectangle((-0.60, -0.60), 1.20, 1.20, facecolor="white", edgecolor=BLACK, lw=1.35, zorder=2))
+    ax1.add_patch(Polygon(
+        [(0, 0.40), (0, 0.60), (0.60, 0.60), (0.60, 0), (0.40, 0), (0.40, 0.40)],
+        closed=True, facecolor="white", edgecolor=BLACK, hatch="///", lw=0.40, zorder=3
+    ))
+    ax1.add_patch(Rectangle((-0.60, -0.60), 1.20, 1.20, facecolor="none", edgecolor=BLACK, lw=1.2, zorder=5))
+    ax1.add_patch(Rectangle((-0.40, -0.40), 0.80, 0.80, facecolor="white", edgecolor=BLACK, lw=2.5, zorder=4))
+    ax1.plot([0, 0], [0.40, 0.60], color=BLACK, ls="--", lw=1.6, zorder=6)
+    ax1.plot([0.40, 0.60], [0, 0], color=BLACK, ls="--", lw=1.6, zorder=6)
+
+    ax1.text(0.28, 0.50, "$1/4$ 计算域 $\\Omega$", ha="center", va="center", fontsize=8.1, color=BLACK,
+             bbox=dict(boxstyle="square,pad=0.10", facecolor="white", edgecolor="none"), zorder=7)
+    ax1.text(-0.30, 0.50, "耐火砖壁 ($k_1$)", ha="center", va="center", fontsize=8.0, color=BLACK, zorder=7)
+    ax1.text(0.0, 0.0, "高温含硫烟气\n$T_{\\infty,1},\\; h_1$",
+             ha="center", va="center", fontsize=8.8, color=BLACK, zorder=8)
+    ax1.text(0.0, -0.72, "室外冷空气：$T_{\\infty,2},\\; h_2$",
+             ha="center", va="center", fontsize=8.6, color=BLACK,
+             bbox=dict(boxstyle="square,pad=0.08", facecolor="white", edgecolor="none"), zorder=8)
+
+    ax1.set_xlim(-0.82, 0.82)
+    ax1.set_ylim(-0.84, 0.80)
+    ax1.set_xticks([-0.6, -0.4, 0.0, 0.4, 0.6])
+    ax1.set_xticklabels(["$-b$", "$-a$", "$0$", "$a$", "$b$"])
+    ax1.set_yticks([-0.6, -0.4, 0.0, 0.4, 0.6])
+    ax1.set_yticklabels(["$-b$", "$-a$", "$0$", "$a$", "$b$"])
+    ax1.set_aspect("equal")
+    ax1.set_xlabel("$x$")
+    ax1.set_ylabel("$y$")
+    ax1.set_title("(a)")
+    ax1.grid(True, which="major")
+    leg1 = [
+        Patch(facecolor="white", edgecolor=BLACK, lw=1.0, label="耐火粘土砖壁 ($k_1$)"),
+        Patch(facecolor="white", edgecolor=BLACK, hatch="///", lw=0.9, label="$1/4$ 对称计算域 $\\Omega$"),
+        Line2D([0], [0], color=BLACK, lw=1.5, ls="--", label="对称边界"),
+    ]
+    ax1.legend(handles=leg1, loc="upper center", bbox_to_anchor=(0.5, -0.17),
+               ncol=3, fontsize=8.0, frameon=False, columnspacing=1.1, handletextpad=0.5)
+
+    # (b) 1/4 对称 L 型计算域
+    ax2.add_patch(Polygon(
+        [(0, 0.40), (0, 0.60), (0.60, 0.60), (0.60, 0), (0.40, 0), (0.40, 0.40)],
+        closed=True, facecolor="white", edgecolor=BLACK, hatch="///", lw=0.40, zorder=2
+    ))
+    ax2.add_patch(Rectangle((0, 0), 0.40, 0.40, facecolor="white", edgecolor="none", zorder=1))
+    ax2.plot([0, 0.40, 0.40], [0.40, 0.40, 0], color=BLACK, lw=2.5, zorder=5)
+    ax2.plot([0, 0.60, 0.60], [0.60, 0.60, 0], color=BLACK, lw=1.2, zorder=5)
+    ax2.plot([0, 0], [0.40, 0.60], color=BLACK, lw=1.7, ls="--", zorder=6)
+    ax2.plot([0.40, 0.60], [0, 0], color=BLACK, lw=1.7, ls="--", zorder=6)
+    ax2.plot([0.40, 0.40, 0.60, 0.60], [0.40, 0.0, 0.60, 0.0],
+             "o", color=BLACK, ms=5.4, mfc="white", mew=1.35, zorder=7)
+
+    ax2.text(0.30, 0.50, "耐火砖 ($k_1$)", ha="center", va="center", fontsize=8.6, color=BLACK,
+             bbox=dict(boxstyle="square,pad=0.10", facecolor="white", edgecolor="none"), zorder=7)
+    ax2.text(0.18, 0.19, "烟气腔\n（非计算域）", ha="center", va="center", fontsize=8.5, color=BLACK)
+    ax2.text(0.37, 0.37, "内部角点 $(a,a)$", ha="right", va="top", fontsize=8.2, color=BLACK, zorder=8)
+    ax2.text(0.37, 0.02, "内壁中点 $(a,0)$", ha="right", va="bottom", fontsize=8.2, color=BLACK, zorder=8)
+    ax2.text(0.60, 0.635, "外部角点 $(b,b)$", ha="center", va="bottom", fontsize=8.2, color=BLACK, zorder=8)
+    ax2.text(0.60, -0.04, "外壁中点 $(b,0)$", ha="center", va="top", fontsize=8.2, color=BLACK, zorder=8)
+
+    ax2.set_xlim(-0.06, 0.72)
+    ax2.set_ylim(-0.14, 0.74)
+    ax2.set_xticks([0.0, 0.4, 0.6])
+    ax2.set_xticklabels(["$0$", "$a$", "$b$"])
+    ax2.set_yticks([0.0, 0.4, 0.6])
+    ax2.set_yticklabels(["$0$", "$a$", "$b$"])
+    ax2.set_aspect("equal")
+    ax2.set_xlabel("$x$")
+    ax2.set_ylabel("$y$")
+    ax2.set_title("(b)")
+    ax2.grid(True, which="major")
+    leg2 = [
+        Line2D([0], [0], color=BLACK, lw=2.5, label="$\\Gamma_{\\mathrm{in}}$: 内壁对流 ($h_1, T_{\\infty,1}$)"),
+        Line2D([0], [0], color=BLACK, lw=1.2, label="$\\Gamma_{\\mathrm{out}}$: 外壁对流 ($h_2, T_{\\infty,2}$)"),
+        Line2D([0], [0], color=BLACK, lw=1.7, ls="--", label="$\\Gamma_{\\mathrm{sym}}$: 对称绝热 ($\\partial T/\\partial n=0$)"),
+    ]
+    ax2.legend(handles=leg2, loc="upper center", bbox_to_anchor=(0.48, -0.17),
+               ncol=2, fontsize=8.0, frameon=False, columnspacing=1.0, handletextpad=0.5)
+    save_fig(fig, fig_dir, "fig1_geometry_domain")
+
+
+def _setup_cv_ax(ax, tag):
+    ax.set_xlim(-1.35, 1.35)
+    ax.set_ylim(-1.18, 1.22)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(tag, fontsize=9.8, pad=4, color="#000000")
+
+
+def draw_fig2(fig_dir):
+    """绘制图 2：热平衡法 5 类典型节点控制容积离散示意图（纯黑白工程制图风）。"""
+    setup_plot()
+    BLACK = "#000000"
+    plt.rcParams["hatch.linewidth"] = 0.40
+
+    fig = plt.figure(figsize=(10.2, 4.9))
+    gs = gridspec.GridSpec(2, 6, figure=fig, left=0.02, right=0.98, top=0.93, bottom=0.03,
+                           wspace=0.18, hspace=0.22)
+    ax_a = fig.add_subplot(gs[0, 0:2])
+    ax_b = fig.add_subplot(gs[0, 2:4])
+    ax_c = fig.add_subplot(gs[0, 4:6])
+    ax_d = fig.add_subplot(gs[1, 1:3])
+    ax_e = fig.add_subplot(gs[1, 3:5])
+
+    cv_kw = dict(facecolor="white", edgecolor=BLACK, hatch="///", ls="--", lw=1.0, zorder=3)
+    cad_dim = dict(arrowstyle="<|-|>,head_length=0.38,head_width=0.14", color=BLACK, lw=0.75, shrinkA=0, shrinkB=0)
+    flux_arr = dict(arrowstyle="-|>,head_length=0.38,head_width=0.14", color=BLACK, lw=0.80)
+    lbl_bg = dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none")
+
+    # (a) 均质内节点
+    _setup_cv_ax(ax_a, "(a)")
+    ax_a.add_patch(Rectangle((-0.5, -0.5), 1.0, 1.0, **cv_kw))
+    ax_a.plot([-1.0, 1.0], [0, 0], color=BLACK, lw=0.75, zorder=4)
+    ax_a.plot([0, 0], [-1.0, 1.0], color=BLACK, lw=0.75, zorder=4)
+    ax_a.plot([-1, 1, 0, 0], [0, 0, 1, -1], "o", color=BLACK, mfc="white", mew=1.15, ms=4.8, zorder=5)
+    ax_a.plot(0, 0, "o", color=BLACK, ms=5.2, zorder=6)
+    ax_a.text(0.10, 0.14, "$P$", fontsize=8.6, color=BLACK, bbox=lbl_bg, zorder=7)
+    ax_a.text(1.10, 0, "$E$", va="center", fontsize=8.5, color=BLACK)
+    ax_a.text(-1.22, 0, "$W$", va="center", fontsize=8.5, color=BLACK)
+    ax_a.text(0.09, 0.98, "$N$", fontsize=8.5, color=BLACK)
+    ax_a.text(0.09, -1.04, "$S$", fontsize=8.5, color=BLACK)
+    ax_a.annotate("", xy=(0, 0.64), xytext=(0.5, 0.64), arrowprops=cad_dim)
+    ax_a.text(0.25, 0.72, "$h/2$", ha="center", fontsize=7.8, color=BLACK)
+    ax_a.annotate("", xy=(-0.64, 0), xytext=(-0.64, 0.5), arrowprops=cad_dim)
+    ax_a.text(-0.92, 0.25, "$h/2$", va="center", fontsize=7.8, color=BLACK)
+
+    # (b) 对称绝热边界节点
+    _setup_cv_ax(ax_b, "(b)")
+    ax_b.add_patch(Rectangle((-0.5, 0.0), 1.0, 0.5, **cv_kw))
+    ax_b.plot([-1.18, 1.18], [0, 0], color=BLACK, ls="--", lw=1.7, zorder=4)
+    ax_b.plot([0, 0], [0, 1.0], color=BLACK, lw=0.75, zorder=4)
+    ax_b.plot([-1, 1, 0], [0, 0, 1], "o", color=BLACK, mfc="white", mew=1.15, ms=4.8, zorder=5)
+    ax_b.plot(0, 0, "o", color=BLACK, ms=5.2, zorder=6)
+    ax_b.text(0.10, 0.14, "$P$", fontsize=8.6, color=BLACK, bbox=lbl_bg, zorder=7)
+    ax_b.text(1.08, 0.09, "$E$", fontsize=8.5, color=BLACK)
+    ax_b.text(-1.22, 0.09, "$W$", fontsize=8.5, color=BLACK)
+    ax_b.text(0.09, 0.98, "$N$", fontsize=8.5, color=BLACK)
+    ax_b.text(0.0, -0.42, "$\\partial T/\\partial n = 0$", ha="center", fontsize=8.4, color=BLACK)
+
+    # (c) 平直内壁对流边界节点
+    _setup_cv_ax(ax_c, "(c)")
+    ax_c.add_patch(Rectangle((0.0, -0.5), 0.5, 1.0, **cv_kw))
+    ax_c.plot([0, 0], [-1.08, 1.08], color=BLACK, lw=2.5, zorder=4)
+    ax_c.plot([0, 1.0], [0, 0], color=BLACK, lw=0.75, zorder=4)
+    ax_c.plot([1, 0, 0], [0, 1, -1], "o", color=BLACK, mfc="white", mew=1.15, ms=4.8, zorder=5)
+    ax_c.plot(0, 0, "o", color=BLACK, ms=5.2, zorder=6)
+    ax_c.text(0.10, 0.14, "$P$", fontsize=8.6, color=BLACK, bbox=lbl_bg, zorder=7)
+    ax_c.text(1.08, 0, "$E$", va="center", fontsize=8.5, color=BLACK)
+    ax_c.text(0.09, 0.98, "$N$", fontsize=8.5, color=BLACK)
+    ax_c.text(0.09, -1.04, "$S$", fontsize=8.5, color=BLACK)
+    for y_arr in [-0.28, 0.0, 0.28]:
+        ax_c.annotate("", xy=(-0.06, y_arr), xytext=(-0.54, y_arr), arrowprops=flux_arr)
+    ax_c.text(-0.62, 0.62, "$h_1,\\; T_{\\infty,1}$", ha="center", va="center", fontsize=8.3, color=BLACK)
+
+    # (d) 内部角点
+    _setup_cv_ax(ax_d, "(d)")
+    ax_d.add_patch(Polygon([(-0.5, 0), (-0.5, 0.5), (0.5, 0.5), (0.5, -0.5), (0, -0.5), (0, 0)],
+                           closed=True, **cv_kw))
+    ax_d.plot([-1.15, 0, 0], [0, 0, -1.08], color=BLACK, lw=2.5, zorder=4)
+    ax_d.plot([0, 1.0], [0, 0], color=BLACK, lw=0.75, zorder=4)
+    ax_d.plot([0, 0], [0, 1.0], color=BLACK, lw=0.75, zorder=4)
+    ax_d.plot([-1, 1, 0, 0], [0, 0, 1, -1], "o", color=BLACK, mfc="white", mew=1.15, ms=4.8, zorder=5)
+    ax_d.plot(0, 0, "o", color=BLACK, ms=5.2, zorder=6)
+    ax_d.text(0.10, 0.14, "$P$", fontsize=8.6, color=BLACK, bbox=lbl_bg, zorder=7)
+    ax_d.text(1.08, 0, "$E$", va="center", fontsize=8.5, color=BLACK)
+    ax_d.text(-1.22, 0.09, "$W$", fontsize=8.5, color=BLACK)
+    ax_d.text(0.09, 0.98, "$N$", fontsize=8.5, color=BLACK)
+    ax_d.text(0.09, -1.04, "$S$", fontsize=8.5, color=BLACK)
+    ax_d.annotate("", xy=(-0.36, -0.06), xytext=(-0.36, -0.34), arrowprops=flux_arr)
+    ax_d.annotate("", xy=(-0.06, -0.38), xytext=(-0.34, -0.38), arrowprops=flux_arr)
+    ax_d.text(-0.68, -0.72, "$h_1,\\; T_{\\infty,1}$", ha="center", va="center", fontsize=8.3, color=BLACK)
+
+    # (e) 外部角点
+    _setup_cv_ax(ax_e, "(e)")
+    ax_e.add_patch(Rectangle((-0.5, -0.5), 0.5, 0.5, **cv_kw))
+    ax_e.plot([-1.15, 0, 0], [0, 0, -1.08], color=BLACK, lw=1.2, zorder=4)
+    ax_e.plot([-1, 0], [0, -1], "o", color=BLACK, mfc="white", mew=1.15, ms=4.8, zorder=5)
+    ax_e.plot(0, 0, "o", color=BLACK, ms=5.2, zorder=6)
+    ax_e.text(0.10, 0.14, "$P$", fontsize=8.6, color=BLACK, zorder=7)
+    ax_e.text(-1.22, 0.09, "$W$", fontsize=8.5, color=BLACK)
+    ax_e.text(0.09, -1.04, "$S$", fontsize=8.5, color=BLACK)
+    ax_e.annotate("", xy=(-0.25, 0.46), xytext=(-0.25, 0.06), arrowprops=flux_arr)
+    ax_e.annotate("", xy=(0.46, -0.25), xytext=(0.06, -0.25), arrowprops=flux_arr)
+    ax_e.text(0.58, 0.52, "$h_2,\\; T_{\\infty,2}$", ha="center", va="center", fontsize=8.3, color=BLACK)
+    save_fig(fig, fig_dir, "fig2_control_volumes")
 
 
 def run_exp1(data_dir, fig_dir):
     setup_plot()
+    draw_fig1(fig_dir)
+    draw_fig2(fig_dir)
 
-    # 1. 单位方板光滑解析解二阶收敛验证
     T_ex_fn = lambda x, y: 100.0 + 400.0 * np.sin(np.pi * x) * np.sinh(np.pi * y) / np.sinh(np.pi)
     smooth_rows = []
     for n in [10, 20, 40, 80]:
@@ -62,7 +286,6 @@ def run_exp1(data_dir, fig_dir):
         smooth_rows[k]["p_l2"] = float(np.log2(smooth_rows[k - 1]["e_l2"] / smooth_rows[k]["e_l2"]))
     save_csv(data_dir / "exp1_smooth_convergence.csv", smooth_rows)
 
-    # 2. 烟囱四级加密网格无关性与全局能量守恒
     grid_rows, A_spy = [], None
     for h in [0.04, 0.02, 0.01, 0.005]:
         mesh = build_chimney_mesh(h=h)
@@ -87,7 +310,6 @@ def run_exp1(data_dir, fig_dir):
     p_Q, Q_ext = richardson(grid_rows[1]["Q_in_trap"], grid_rows[2]["Q_in_trap"], grid_rows[3]["Q_in_trap"])
     save_csv(data_dir / "exp1_grid_independence.csv", grid_rows)
 
-    # 3. 线性求解器对比 (N=561 与 N=2121)
     mesh_mid = build_chimney_mesh(h=0.02)
     A_mid, b_mid = assemble_chimney(mesh_mid)
     props_561 = analyze_matrix(A_mid)
@@ -131,7 +353,6 @@ def run_exp1(data_dir, fig_dir):
     ]
     save_csv(data_dir / "exp1_solvers_N2121.csv", solver_rows_2121)
 
-    # 4. 迭代容差与假收敛试验 (N=561, 以 SciPy 精确解为基准)
     tol_rows = []
     for mode, tvals in [("step_diff", [1e-4, 1e-6, 1e-8]), ("rel_res", [1e-4, 1e-10])]:
         for tv in tvals:
@@ -152,92 +373,80 @@ def run_exp1(data_dir, fig_dir):
         })
     save_csv(data_dir / "exp1_false_convergence.csv", tol_rows)
 
-    # ---------- 图 3：二阶空间收敛阶验证 & 系数矩阵稀疏结构 ----------
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 4.2))
+    # ---------- 图 3：光滑解析解空间收敛阶验证（SIAM/JCP 纯黑白极简顶刊风格） ----------
+    fig, ax1 = plt.subplots(1, 1, figsize=(5.2, 3.85))
+    fig.subplots_adjust(left=0.15, right=0.96, top=0.95, bottom=0.15)
+
     hs = np.array([r["h"] for r in smooth_rows])
     einf = np.array([r["e_inf"] for r in smooth_rows])
     el2 = np.array([r["e_l2"] for r in smooth_rows])
 
-    ax1.loglog(hs, einf, "o-", color=COLORS["navy"], lw=2.0, ms=6.0, label=f"$L_\\infty$ 误差 ($p_\\infty={smooth_rows[-1]['p_inf']:.3f}$)")
-    ax1.loglog(hs, el2, "s-", color=COLORS["teal"], lw=2.0, ms=5.6, label=f"$L_2$ 误差 ($p_{{L_2}}={smooth_rows[-1]['p_l2']:.3f}$)")
+    ax1.loglog(hs, einf, "o-", color="#000000", lw=1.35, ms=5.0,
+               mfc="white", mew=1.25, label="$L_\\infty$ 误差")
+    ax1.loglog(hs, el2, "s--", color="#000000", lw=1.35, ms=4.6,
+               mfc="white", mew=1.25, label="$L_2$ 误差")
     h_ref = np.array([hs[-1], hs[0]])
-    ax1.loglog(h_ref, el2[-1] * 0.55 * (h_ref / h_ref[0]) ** 2, "k:", lw=1.4, label="理论二阶斜率 $O(h^2)$")
-    t0, t1 = 0.025, 0.0125
-    y0, y1 = el2[-1] * 0.55 * (t0 / h_ref[0]) ** 2, el2[-1] * 0.55 * (t1 / h_ref[0]) ** 2
-    ax1.plot([t0, t0, t1], [y0, y1, y1], color="#334155", lw=1.0)
-    ax1.text(0.0265, (y0 * y1) ** 0.5, "$2$", fontsize=8.4, color="#334155", ha="right", va="center")
-    ax1.text((t0 * t1) ** 0.5, y1 * 0.82, "$1$", fontsize=8.4, color="#334155", ha="center", va="top")
-    ax1.invert_xaxis()
-    ax1.set_xticks(hs); ax1.set_xticklabels(["0.10", "0.05", "0.025", "0.0125"])
-    ax1.xaxis.set_minor_formatter(plt.NullFormatter())
-    ax1.set_ylim(2.5e-3, 3.0)
-    ax1.set_xlabel("网格步长 $h\\;(\\mathrm{m})$（向右加密）")
-    ax1.set_ylabel("离散误差 ($^\\circ\\mathrm{C}$)")
-    ax1.set_title("(a) 光滑解析解空间收敛阶验证")
-    ax1.legend(loc="lower left", frameon=True, framealpha=1)
-    ax1.grid(True, which="major")
+    ax1.loglog(h_ref, el2[-1] * 0.52 * (h_ref / h_ref[0]) ** 2, ":", color="#000000", lw=1.35,
+               label="$O(h^2)$")
 
-    ax2.spy(A_spy, markersize=2.5, color=COLORS["navy"])
-    ax2.xaxis.tick_bottom(); ax2.xaxis.set_label_position("bottom"); ax2.tick_params(top=True, right=True)
-    ax2.set_xticks([0, 30, 60, 90, 120, 150]); ax2.set_yticks([0, 30, 60, 90, 120, 150])
-    r0, r3 = grid_rows[0], grid_rows[-1]
-    ax2.set_title(f"(b) 系数矩阵 $A$ 稀疏带状结构 ($h=0.04\\,\\mathrm{{m}},\\; N={r0['N']}$)")
-    ax2.set_xlabel("列索引 $j$"); ax2.set_ylabel("行索引 $i$")
-    ax2.text(
-        0.97, 0.96,
-        f"非零元 $\\mathrm{{nnz}}={r0['nnz']}$ (稠密度 {r0['nnz']/(r0['N']**2)*100:.2f}%)\n"
-        f"半带宽 $b_w={r0['half_bw']}$，对称误差 $\\|A-A^T\\|_\\infty=0$\n"
-        f"$\\kappa_2(A)$: {r0['cond2']:.1f} ($h=0.04$) $\\to$ {r3['cond2']:.0f} ($h=0.005$)",
-        transform=ax2.transAxes, fontsize=8.0, color=COLORS["navy"], ha="right", va="top",
-        bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="#CBD5E1", alpha=0.95),
-    )
-    fig.tight_layout()
+    ax1.invert_xaxis()
+    ax1.set_xticks(hs)
+    ax1.set_xticklabels(["0.10", "0.05", "0.025", "0.0125"])
+    ax1.xaxis.set_minor_formatter(plt.NullFormatter())
+    ax1.tick_params(axis="x", which="minor", top=False, bottom=False)
+    ax1.set_ylim(2.2e-3, 2.8)
+    ax1.set_xlabel("网格步长 $h\\;(\\mathrm{m})$")
+    ax1.set_ylabel("离散误差 ($^\\circ\\mathrm{C}$)")
+    ax1.legend(loc="lower left", frameon=False)
+    ax1.grid(True, which="major")
     save_fig(fig, fig_dir, "fig3_convergence_and_sparsity")
 
-    # ---------- 图 4：求解器残差收敛曲线 & 假收敛误差放大对比 ----------
-    fig = plt.figure(figsize=(11.5, 4.5))
-    ax1 = fig.add_axes([.085, .16, .38, .75])
-    ax2 = fig.add_axes([.565, .16, .38, .75])
-    for name, hist, col, lw in [
-        (f"Jacobi ({len(hist_jac)} 步)", hist_jac, COLORS["slate"], 1.8),
-        (f"Gauss-Seidel ({len(hist_gs)} 步)", hist_gs, COLORS["steel"], 1.9),
-        (f"CG ({len(hist_cg)} 步)", hist_cg, COLORS["crimson"], 2.2),
+    # ---------- 图 4：迭代求解器收敛历程与假收敛检验（SIAM/JCP 纯黑白极简风格） ----------
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.0, 3.85))
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.91, bottom=0.16, wspace=0.28)
+
+    for name, hist, ls in [
+        ("Jacobi", hist_jac, "--"),
+        ("Gauss–Seidel", hist_gs, "-."),
+        ("CG", hist_cg, "-"),
     ]:
-        ax1.semilogy(np.arange(1, len(hist) + 1), hist, color=col, lw=lw, label=name)
-    ax1.axhline(1e-10, color="#222222", ls=":", lw=1.1, label="收敛阈值 $\\varepsilon=10^{-10}$")
-    ax1.add_patch(Rectangle((0, 1e-11), 200, 2.0, facecolor="none", edgecolor="#94A3B8", ls="--", lw=0.85))
-    ax1.set_xlim(0, 1950); ax1.set_ylim(1e-11, 2.5)
+        ax1.semilogy(np.arange(1, len(hist) + 1), hist, color="#000000", ls=ls, lw=1.35, label=name)
+    ax1.axhline(1e-10, color="#000000", ls=":", lw=1.35, label="$\\varepsilon=10^{-10}$")
+    ax1.set_xlim(0, 1950)
+    ax1.set_ylim(1e-11, 2.5)
     ax1.set_xlabel("迭代步数 $k$")
     ax1.set_ylabel("相对残差 $\\|A\\mathbf{T}^{(k)}-\\mathbf{b}\\|_\\infty / \\|\\mathbf{b}\\|_\\infty$")
-    ax1.set_title("(a) 迭代求解器残差收敛历程 ($N=561$)")
+    ax1.set_title("(a)")
     ax1.grid(True, which="major")
+    leg1 = ax1.legend(loc="upper right", bbox_to_anchor=(0.95, 0.94),
+                      frameon=True, fancybox=False, edgecolor="#000000",
+                      facecolor="white", framealpha=1.0, fontsize=8.2)
+    leg1.get_frame().set_linewidth(0.70)
 
-    ax_z = ax1.inset_axes([.61, .52, .36, .37])
-    for hist, col, lw in [(hist_jac, COLORS["slate"], 1.5), (hist_gs, COLORS["steel"], 1.6), (hist_cg, COLORS["crimson"], 1.9)]:
-        ax_z.semilogy(np.arange(1, len(hist) + 1), hist, color=col, lw=lw)
-    ax_z.axhline(1e-10, color="#222222", ls=":", lw=0.9)
-    ax_z.set_xlim(0, 200); ax_z.set_ylim(1e-11, 2.0); ax_z.set_title("前 200 步放大", fontsize=8.0, pad=2)
-    ax_z.tick_params(labelsize=7.3); ax_z.grid(True, which="major")
-    ax_z.set_xticks([0, 50, 100, 150, 200])
-    ax_z.set_yticks([1, 1e-3, 1e-6, 1e-9])
-    ax_z.tick_params(top=False, right=False)
-
-    # 右图：真实代数误差 vs 停机容差
     j_step = [r for r in tol_rows if r["solver"] == "Jacobi" and r["criterion"] == "step_diff"]
     j_res = [r for r in tol_rows if r["solver"] == "Jacobi" and r["criterion"] == "rel_res"]
     c_res = [r for r in tol_rows if r["solver"] == "CG"]
-    ax2.loglog([r["tol"] for r in j_step], [r["true_err_inf"] for r in j_step], "o--", color=COLORS["amber"], lw=1.9, ms=5.8, label="Jacobi 步差判据 $\\|\\Delta\\mathbf{T}\\|_\\infty < \\varepsilon$（假收敛）")
-    ax2.loglog([r["tol"] for r in j_res], [r["true_err_inf"] for r in j_res], "s-", color=COLORS["steel"], lw=1.8, ms=5.4, label="Jacobi 相对残差判据")
-    ax2.loglog([r["tol"] for r in c_res], [r["true_err_inf"] for r in c_res], "^-", color=COLORS["crimson"], lw=2.0, ms=5.8, label="CG 相对残差判据")
+    # 纯黑白统一线宽（lw=1.35），以线型区分
+    ax2.loglog([r["tol"] for r in j_step], [r["true_err_inf"] for r in j_step],
+               ls="--", color="#000000", lw=1.35, zorder=4,
+               label="Jacobi 相邻迭代差判据")
+    ax2.loglog([r["tol"] for r in j_res], [r["true_err_inf"] for r in j_res],
+               "-.", color="#000000", lw=1.35, zorder=5,
+               label="Jacobi 相对残差判据")
+    ax2.loglog([r["tol"] for r in c_res], [r["true_err_inf"] for r in c_res],
+               "-", color="#000000", lw=1.35, zorder=6,
+               label="CG 相对残差判据")
     t_line = np.array([1e-10, 1e-4])
-    ax2.loglog(t_line, t_line, "k:", lw=1.2, label="参考线 $\\|\\mathbf{e}\\|_\\infty = \\varepsilon$")
+    ax2.loglog(t_line, t_line, ":", color="#000000", lw=1.35, label="$\\|\\mathbf{e}\\|_\\infty = \\varepsilon$")
     ax2.invert_xaxis()
-    ax2.set_xlabel("停机容差 $\\varepsilon$")
+    ax2.set_xlabel("收敛容差 $\\varepsilon$")
     ax2.set_ylabel("真实最大代数误差 $\\|\\mathbf{T}-\\mathbf{T}^*\\|_\\infty\\;(^\\circ\\mathrm{C})$")
-    ax2.set_title("(b) 停机准则与容差对真实代数误差的影响")
+    ax2.set_title("(b)")
     ax2.grid(True, which="major")
-    ax1.legend(loc="lower left", bbox_to_anchor=(.17, .75), fontsize=7.8, borderaxespad=0, framealpha=1)
-    ax2.legend(loc="lower left", bbox_to_anchor=(.02, .02), fontsize=7.8, borderaxespad=0, framealpha=1)
+    leg2 = ax2.legend(loc="upper right", bbox_to_anchor=(0.95, 0.94),
+                      frameon=True, fancybox=False, edgecolor="#000000",
+                      facecolor="white", framealpha=1.0, fontsize=8.2)
+    leg2.get_frame().set_linewidth(0.70)
     save_fig(fig, fig_dir, "fig4_solvers_comparison")
 
     return {
