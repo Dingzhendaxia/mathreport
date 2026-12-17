@@ -397,7 +397,10 @@ def run_exp1(data_dir, fig_dir):
     ax1.set_ylim(2.2e-3, 2.8)
     ax1.set_xlabel("网格步长 $h\\;(\\mathrm{m})$")
     ax1.set_ylabel("离散误差 ($^\\circ\\mathrm{C}$)")
-    ax1.legend(loc="lower left", frameon=False)
+    leg3 = ax1.legend(loc="upper right", bbox_to_anchor=(0.95, 0.94),
+                      frameon=True, fancybox=False, edgecolor="#000000",
+                      facecolor="white", framealpha=1.0, fontsize=8.2)
+    leg3.get_frame().set_linewidth(0.70)
     ax1.grid(True, which="major")
     save_fig(fig, fig_dir, "fig3_convergence_and_sparsity")
 
