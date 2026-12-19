@@ -265,10 +265,25 @@ def draw_fig2(fig_dir):
 
 
 def run_exp1(data_dir, fig_dir):
+    """执行数值验证，输出图 1–4 和五张数据表。"""
     setup_plot()
     draw_fig1(fig_dir)
     draw_fig2(fig_dir)
 
+    smooth_rows = verify_smooth_solution(data_dir)
+    grid_rows, extrapolation = check_grid_independence(data_dir)
+    comparison = compare_solvers(data_dir, fig_dir)
+    draw_fig3(fig_dir, smooth_rows)
+    return {
+        "smooth": smooth_rows,
+        "grid_rows": grid_rows,
+        "richardson": extrapolation,
+        **comparison,
+    }
+
+
+def verify_smooth_solution(data_dir):
+    """用单位方板解析解检验空间收敛阶。"""
     T_ex_fn = lambda x, y: 100.0 + 400.0 * np.sin(np.pi * x) * np.sinh(np.pi * y) / np.sinh(np.pi)
     smooth_rows = []
     for n in [10, 20, 40, 80]:
@@ -278,38 +293,47 @@ def run_exp1(data_dir, fig_dir):
         err = np.abs(T_num - T_ex_fn(Xi, Yi).ravel())
         smooth_rows.append({
             "n": n, "h": 1.0 / n, "N": (n - 1) ** 2,
-            "e_inf": float(np.max(err)), "p_inf": float("nan"),
-            "e_l2": float(np.sqrt(np.mean(err**2))), "p_l2": float("nan"),
+            "e_inf": float(np.max(err)), "p_inf": None,
+            "e_l2": float(np.sqrt(np.mean(err**2))), "p_l2": None,
         })
     for k in range(1, len(smooth_rows)):
         smooth_rows[k]["p_inf"] = float(np.log2(smooth_rows[k - 1]["e_inf"] / smooth_rows[k]["e_inf"]))
         smooth_rows[k]["p_l2"] = float(np.log2(smooth_rows[k - 1]["e_l2"] / smooth_rows[k]["e_l2"]))
     save_csv(data_dir / "exp1_smooth_convergence.csv", smooth_rows)
+    return smooth_rows
 
-    grid_rows, A_spy = [], None
+
+def check_grid_independence(data_dir):
+    """对四级烟囱网格计算特征量，用最细三级做 Richardson 外推。"""
+    grid_rows = []
     for h in [0.04, 0.02, 0.01, 0.005]:
         mesh = build_chimney_mesh(h=h)
         A, b = assemble_chimney(mesh)
-        if abs(h - 0.04) < 1e-9:
-            A_spy = A.copy()
         props = analyze_matrix(A)
-        T_cg, it_cg, _, _, _ = solve_cg(A, b, tol=1e-12, max_iter=15000)
+        T_cg, it_cg, _, res_cg, _ = solve_cg(A, b, tol=1e-12, max_iter=15000)
         T_ref, _, _, _ = solve_scipy(A, b)
         m = postprocess(mesh, T_cg)
         grid_rows.append({
             "h": h, "N": mesh["N"], "nnz": props["nnz"], "half_bw": props["half_bw"],
             "sym_err": props["sym_err"], "cond2": props["cond2"],
-            "rho_J": props.get("rho_J", float("nan")), "rho_GS": props.get("rho_GS", float("nan")),
+            "rho_J": props.get("rho_J", None), "rho_GS": props.get("rho_GS", None),
             "T_in_mid": m["T_in_mid"], "T_in_cor": m["T_in_cor"],
             "T_out_mid": m["T_out_mid"], "T_out_cor": m["T_out_cor"],
             "Q_in_trap": m["Q_in_trap"], "delta_Q_trap": m["delta_Q_trap"],
             "delta_Q_simp": m["delta_Q_simp"], "diag_sym_err": m["diag_sym_err"],
-            "diff_vs_scipy": float(np.max(np.abs(T_cg - T_ref))), "cg_iters": it_cg,
+            "diff_vs_scipy": float(np.max(np.abs(T_cg - T_ref))), "cg_iters": it_cg, "rel_res_inf": res_cg,
         })
     p_Tcor, Tcor_ext = richardson(grid_rows[1]["T_in_cor"], grid_rows[2]["T_in_cor"], grid_rows[3]["T_in_cor"])
     p_Q, Q_ext = richardson(grid_rows[1]["Q_in_trap"], grid_rows[2]["Q_in_trap"], grid_rows[3]["Q_in_trap"])
     save_csv(data_dir / "exp1_grid_independence.csv", grid_rows)
+    return grid_rows, {
+        "p_T_in_cor": p_Tcor, "T_in_cor_ext": Tcor_ext,
+        "p_Q": p_Q, "Q_ext": Q_ext,
+    }
 
+
+def compare_solvers(data_dir, fig_dir):
+    """比较两种规模的求解器，在 561 个节点上检验停机判据。"""
     mesh_mid = build_chimney_mesh(h=0.02)
     A_mid, b_mid = assemble_chimney(mesh_mid)
     props_561 = analyze_matrix(A_mid)
@@ -373,7 +397,17 @@ def run_exp1(data_dir, fig_dir):
         })
     save_csv(data_dir / "exp1_false_convergence.csv", tol_rows)
 
-    # ---------- 图 3：光滑解析解空间收敛阶验证（SIAM/JCP 纯黑白极简顶刊风格） ----------
+    draw_fig4(fig_dir, hist_jac, hist_gs, hist_cg, tol_rows)
+    return {
+        "props_561": props_561,
+        "solvers_561": solver_rows_561,
+        "solvers_2121": solver_rows_2121,
+        "tol_rows": tol_rows,
+    }
+
+
+def draw_fig3(fig_dir, smooth_rows):
+    """图 3：光滑解误差随网格加密的变化。"""
     fig, ax1 = plt.subplots(1, 1, figsize=(5.2, 3.85))
     fig.subplots_adjust(left=0.15, right=0.96, top=0.95, bottom=0.15)
 
@@ -404,7 +438,9 @@ def run_exp1(data_dir, fig_dir):
     ax1.grid(True, which="major")
     save_fig(fig, fig_dir, "fig3_convergence_and_sparsity")
 
-    # ---------- 图 4：迭代求解器收敛历程与假收敛检验（SIAM/JCP 纯黑白极简风格） ----------
+
+def draw_fig4(fig_dir, hist_jac, hist_gs, hist_cg, tol_rows):
+    """图 4：迭代残差历程与停机判据对比。"""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.0, 3.85))
     fig.subplots_adjust(left=0.08, right=0.98, top=0.91, bottom=0.16, wspace=0.28)
 
@@ -451,13 +487,3 @@ def run_exp1(data_dir, fig_dir):
                       facecolor="white", framealpha=1.0, fontsize=8.2)
     leg2.get_frame().set_linewidth(0.70)
     save_fig(fig, fig_dir, "fig4_solvers_comparison")
-
-    return {
-        "smooth": smooth_rows,
-        "grid_rows": grid_rows,
-        "richardson": {"p_T_in_cor": p_Tcor, "T_in_cor_ext": Tcor_ext, "p_Q": p_Q, "Q_ext": Q_ext},
-        "props_561": props_561,
-        "solvers_561": solver_rows_561,
-        "solvers_2121": solver_rows_2121,
-        "tol_rows": tol_rows,
-    }

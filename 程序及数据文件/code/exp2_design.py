@@ -7,7 +7,7 @@ import numpy as np
 from exp1_verify import save_fig, setup_plot
 from solver import (
     assemble_chimney, bisection, build_chimney_mesh, compute_grad_flux,
-    eval_chimney, postprocess, save_csv, secant, solve_cg,
+    eval_chimney, postprocess, quarter_to_full, save_csv, secant, solve_cg,
 )
 
 
@@ -24,37 +24,24 @@ def estimate_1d_wall(delta1=0.20, k1=1.40, h1=30.0, T_inf1=180.0, h2=25.0, T_inf
 
 
 def run_exp2(data_dir, fig_dir):
+    """执行基准诊断和材料设计，输出图 5–6 和三张数据表。"""
     setup_plot()
     T_dew = 135.0
 
     est_1d = estimate_1d_wall()
     mesh_base, T_base, m_base = eval_chimney(k1=1.40, delta2=0.0, h=0.01)
-    Tg_base, _, _, grad_base, qx_base, qy_base, _ = compute_grad_flux(mesh_base, T_base, k1=1.40)
+    Tg_base, _, _, grad_base, _, _, _ = compute_grad_flux(mesh_base, T_base, k1=1.40)
 
     y_in = mesh_base["y"][: mesh_base["na"] + 1]
     T_in_prof = Tg_base[: mesh_base["na"] + 1, mesh_base["na"]]
-    idx_below = np.where(T_in_prof <= T_dew)[0]
-    if len(idx_below) > 0 and idx_below[0] > 0:
-        i1 = int(idx_below[0])
-        y_dew = float(y_in[i1 - 1] + (T_dew - T_in_prof[i1 - 1]) / (T_in_prof[i1] - T_in_prof[i1 - 1]) * (y_in[i1] - y_in[i1 - 1]))
-        cond_len = float(mesh_base["a"] - y_dew)
-        cond_pct = cond_len / mesh_base["a"] * 100.0
-    else:
-        y_dew, cond_len, cond_pct = mesh_base["a"], 0.0, 0.0
+    y_dew, cond_len, cond_pct = dew_region(y_in, T_in_prof, T_dew, mesh_base["a"])
+    k1_rows = sweep_k1(mesh_base, data_dir)
 
-    k1_rows = []
-    for k1_val in np.linspace(0.60, 2.00, 15):
-        A, b = assemble_chimney(mesh_base, k1=float(k1_val))
-        T_v, _, _, _, _ = solve_cg(A, b, tol=1e-11)
-        m = postprocess(mesh_base, T_v, k1=float(k1_val))
-        m["k1"] = float(k1_val)
-        k1_rows.append(m)
-    save_csv(data_dir / "exp2_sweep_k1.csv", k1_rows)
-
-    idx_cor = mesh_base["node_to_idx"][(mesh_base["na"], mesh_base["na"])]
-
-    def g_k1(k1_val):
-        A, b = assemble_chimney(mesh_base, k1=float(k1_val))
+    # 在同一网格上求内壁角点温度恰好等于酸露点的导热系数。
+    def g_k1(k1_val, mesh=mesh_base):
+        na = mesh["na"]
+        idx_cor = mesh["node_to_idx"][(na, na)]
+        A, b = assemble_chimney(mesh, k1=float(k1_val))
         T_v, _, _, _, _ = solve_cg(A, b, tol=1e-11)
         return float(T_v[idx_cor] - T_dew)
 
@@ -62,12 +49,36 @@ def run_exp2(data_dir, fig_dir):
     sec_root, sec_f, sec_it, sec_hist = secant(g_k1, 0.80, 1.00)
     _, _, m_crit = eval_chimney(k1=sec_root, delta2=0.0, h=0.01)
 
+    # 加密网格后重新求根，同时检查原来的临界值是否仍满足要求。
+    k_work = round(sec_root, 4)
+    grids = [{"h": mesh_base["h"], "N": mesh_base["N"], "k_crit": sec_root,
+              "T_at_work_k": g_k1(k_work) + T_dew}]
+    for h in [0.005, 0.0025, 0.00125]:
+        mesh = build_chimney_mesh(h=h)
+        root, _, _, _ = secant(lambda k: g_k1(k, mesh), 0.80, 1.00)
+        grids.append({"h": h, "N": mesh["N"], "k_crit": root,
+                      "T_at_work_k": g_k1(k_work, mesh) + T_dew})
+
     save_csv(data_dir / "exp2_root_bisection.csv", [{"iter": i, "k1": k, "g_val": gv} for i, k, gv in bis_hist])
     save_csv(data_dir / "exp2_root_secant.csv", [{"iter": i, "k1": k, "g_val": gv} for i, k, gv in sec_hist])
 
-    from solver import quarter_to_full
+    draw_fig5(fig_dir, mesh_base, Tg_base, grad_base, m_base, est_1d, T_dew, y_dew, y_in, T_in_prof)
+    draw_fig6(fig_dir, k1_rows, T_dew, sec_root, bis_hist, sec_hist)
 
-    # ---------- 图 5：基准单层烟囱等温线、内壁温度分布与梯度等值线（纯黑白 1x3 顶刊风格） ----------
+    return {
+        "est_1d": est_1d, "metrics_base": m_base,
+        "y_dew": y_dew, "cond_len": cond_len, "cond_pct": cond_pct,
+        "k1_sweep": k1_rows,
+        "critical_k1": {
+            "bisection_root": bis_root, "bisection_iters": bis_it, "bisection_g": bis_f,
+            "secant_root": sec_root, "secant_iters": sec_it, "secant_g": sec_f,
+            "metrics_crit": m_crit, "k_work": k_work, "grids": grids,
+        },
+    }
+
+
+def draw_fig5(fig_dir, mesh_base, Tg_base, grad_base, m_base, est_1d, T_dew, y_dew, y_in, T_in_prof):
+    """图 5：基准温度场、内壁温度与温度梯度。"""
     plt.rcParams["hatch.linewidth"] = 0.35
     fig, (ax_f, ax_p, ax_g) = plt.subplots(1, 3, figsize=(11.4, 3.65))
     fig.subplots_adjust(left=0.055, right=0.985, top=0.90, bottom=0.16, wspace=0.30)
@@ -131,7 +142,9 @@ def run_exp2(data_dir, fig_dir):
     ax_g.set_title("(c)")
     save_fig(fig, fig_dir, "fig5_baseline_field")
 
-    # ---------- 图 6：导热系数敏感性扫描与求根收敛（纯黑白顶刊风格） ----------
+
+def draw_fig6(fig_dir, k1_rows, T_dew, sec_root, bis_hist, sec_hist):
+    """图 6：导热系数扫描与两种求根方法的残差。"""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.00))
     fig.subplots_adjust(left=0.075, right=0.98, top=0.91, bottom=0.15, wspace=0.33)
     k1_arr = np.array([r["k1"] for r in k1_rows])
@@ -189,13 +202,32 @@ def run_exp2(data_dir, fig_dir):
     ax2.grid(True, which="major")
     save_fig(fig, fig_dir, "fig6_param_sweep_and_root_layout")
 
-    return {
-        "est_1d": est_1d, "metrics_base": m_base,
-        "y_dew": y_dew, "cond_len": cond_len, "cond_pct": cond_pct,
-        "k1_sweep": k1_rows,
-        "critical_k1": {
-            "bisection_root": bis_root, "bisection_iters": bis_it, "bisection_g": bis_f,
-            "secant_root": sec_root, "secant_iters": sec_it, "secant_g": sec_f,
-            "metrics_crit": m_crit,
-        },
-    }
+
+def dew_region(y_in, T_in_prof, T_dew, half_width):
+    """沿半边内壁由中点走向角点，线性插值求首次达到露点的位置。"""
+    idx_below = np.flatnonzero(T_in_prof <= T_dew)
+    if not idx_below.size:
+        return half_width, 0.0, 0.0
+    i = int(idx_below[0])
+    if i == 0:
+        return 0.0, half_width, 100.0
+
+    fraction = (T_dew - T_in_prof[i - 1]) / (T_in_prof[i] - T_in_prof[i - 1])
+    y_dew = float(y_in[i - 1] + fraction * (y_in[i] - y_in[i - 1]))
+    cond_len = float(half_width - y_dew)
+    return y_dew, cond_len, cond_len / half_width * 100.0
+
+
+def sweep_k1(mesh_base, data_dir):
+    """固定网格与边界条件，扫描 15 个耐火砖导热系数。"""
+    k1_rows = []
+    for k1_val in np.linspace(0.60, 2.00, 15):
+        A, b = assemble_chimney(mesh_base, k1=float(k1_val))
+        T_v, _, _, _, _ = solve_cg(A, b, tol=1e-11)
+        m = postprocess(mesh_base, T_v, k1=float(k1_val))
+        na = mesh_base["na"]
+        m["T_in_min"] = min(T_v[mesh_base["node_to_idx"][(na, j)]] for j in range(na + 1))
+        m["k1"] = float(k1_val)
+        k1_rows.append(m)
+    save_csv(data_dir / "exp2_sweep_k1.csv", k1_rows)
+    return k1_rows

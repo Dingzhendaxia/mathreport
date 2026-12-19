@@ -1,5 +1,6 @@
 """run_all.py - 一键运行全部数值试验、导出数据表与生成插图。"""
 
+import argparse
 import json
 import sys
 import time
@@ -14,10 +15,11 @@ from exp1_verify import run_exp1
 from exp2_design import run_exp2
 
 
-def main():
+def main(output_dir=ROOT_DIR):
+    """在指定目录下生成数据和插图，默认使用课程报告的配套目录。"""
     t0 = time.perf_counter()
-    data_dir = ROOT_DIR / "data"
-    fig_dir = ROOT_DIR / "report" / "figures"
+    data_dir = output_dir / "data"
+    fig_dir = output_dir / "report" / "figures"
     data_dir.mkdir(parents=True, exist_ok=True)
     fig_dir.mkdir(parents=True, exist_ok=True)
 
@@ -30,14 +32,18 @@ def main():
     elapsed = time.perf_counter() - t0
     summary = {"exp1": res1, "exp2": res2, "total_elapsed_sec": elapsed}
     with (data_dir / "summary.json").open("w", encoding="utf-8") as f:
-        json.dump(summary, f, ensure_ascii=False, indent=2)
+        json.dump(summary, f, ensure_ascii=False, indent=2, allow_nan=False)
 
     m_base = res2["metrics_base"]
     crit = res2["critical_k1"]
+    print(f"加密至 {crit['grids'][-1]['h']} m 时，临界导热系数为 {crit['grids'][-1]['k_crit']:.4f} W/(m*K)")
     print(f"完成！总耗时 {elapsed:.2f} s")
     print(f"基准内壁角点: {m_base['T_in_cor']:.2f} °C, 总散热量: {m_base['Q_in_trap']:.2f} W/m")
-    print(f"临界导热系数 k1_max = {crit['secant_root']:.4f} W/(m*K) (割线法 {crit['secant_iters']} 步)")
+    print(f"工作网格临界导热系数 k1_max = {crit['secant_root']:.4f} W/(m*K) (割线法 {crit['secant_iters']} 步)")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=ROOT_DIR,
+                        help="输出根目录，默认写入程序及数据文件目录")
+    main(parser.parse_args().output_dir.resolve())

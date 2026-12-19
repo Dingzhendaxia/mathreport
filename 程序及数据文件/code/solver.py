@@ -7,6 +7,7 @@ from scipy import sparse
 from scipy.sparse.linalg import eigsh, spsolve
 
 
+# %% 计算域、方程组装与网格映射
 def build_chimney_mesh(a=0.40, delta1=0.20, delta2=0.0, h=0.02):
     """生成 1/4 对称 L 型域均匀正交网格（返回普通字典）。"""
     b = a + delta1
@@ -139,6 +140,7 @@ def rel_res_inf(A, x, b):
     return float(np.linalg.norm(b - A @ x, ord=np.inf)) / bn
 
 
+# %% 线性方程组求解与矩阵分析
 def solve_gepp(A, b):
     """列主元高斯消元法（GEPP）。"""
     t0 = time.perf_counter()
@@ -247,6 +249,8 @@ def solve_cg(A, b, tol=1e-10, max_iter=10000, record=False):
             rs_new = float(np.dot(r, r))
             p = r + (rs_new / rs_old) * p
             rs_old = rs_new
+        else:
+            raise RuntimeError("CG 迭代未收敛")
     return x, it, time.perf_counter() - t0, rel_res_inf(A_csr, x, b), hist
 
 
@@ -293,6 +297,7 @@ def analyze_matrix(A):
     return info
 
 
+# %% 数值积分、温度梯度与热量平衡
 def trapz_rule(y, h):
     return float(h * (0.5 * y[0] + np.sum(y[1:-1]) + 0.5 * y[-1])) if len(y) >= 2 else 0.0
 
@@ -373,7 +378,9 @@ def postprocess(mesh, T_vec, k1=1.40, k2=0.25, h1=30.0, T_inf1=180.0, h2=25.0, T
     }
 
 
+# %% 网格外推与非线性求根
 def richardson(f1, f2, f3):
+    """按网格步长逐次减半的顺序输入三个结果，返回观测阶与外推值。"""
     d1, d2 = f1 - f2, f2 - f3
     if abs(d2) < 1e-15 or d1 * d2 <= 0:
         return float("nan"), f3
@@ -382,7 +389,12 @@ def richardson(f1, f2, f3):
 
 
 def bisection(f, lo, hi, tol_x=1e-6, tol_f=1e-7, max_iter=80):
+    """用二分法求根，记录各步的中点与函数值。"""
     flo, fhi = f(lo), f(hi)
+    if abs(flo) < tol_f:
+        return lo, flo, 0, []
+    if abs(fhi) < tol_f:
+        return hi, fhi, 0, []
     if flo * fhi > 0:
         raise ValueError("二分法初始区间端点同号")
     hist = []
@@ -396,24 +408,32 @@ def bisection(f, lo, hi, tol_x=1e-6, tol_f=1e-7, max_iter=80):
             hi = mid
         else:
             lo, flo = mid, fmid
-    return mid, fmid, max_iter, hist
+    raise RuntimeError("二分法未收敛")
 
 
 def secant(f, x0, x1, tol_x=1e-7, tol_f=1e-8, max_iter=50):
+    """用割线法求根，历史记录包含两个初始点。"""
     f0, f1 = f(x0), f(x1)
     hist = [(0, x0, f0), (1, x1, f1)]
+    if abs(f0) < tol_f:
+        return x0, f0, 0, hist[:1]
+    if abs(f1) < tol_f:
+        return x1, f1, 0, hist
     for it in range(2, max_iter + 2):
         if abs(f1 - f0) < 1e-15:
-            break
+            raise ValueError("割线法分母过小")
         x2 = x1 - f1 * (x1 - x0) / (f1 - f0)
         f2 = f(x2)
         hist.append((it, x2, f2))
-        if abs(f2) < tol_f or abs(x2 - x1) < tol_x:
+        if abs(f2) < tol_f:
             return x2, f2, it - 1, hist
+        if abs(x2 - x1) < tol_x:
+            break
         x0, f0, x1, f1 = x1, f1, x2, f2
-    return x1, f1, max_iter, hist
+    raise RuntimeError("割线法未达到残差要求")
 
 
+# %% 烟囱算例的完整求解流程
 def eval_chimney(k1=1.40, delta2=0.0, k2=0.25, h=0.01, tol=1e-11):
     """单次完整烟囱二维求解与工程指标计算。"""
     mesh = build_chimney_mesh(a=0.40, delta1=0.20, delta2=delta2, h=h)
@@ -424,6 +444,7 @@ def eval_chimney(k1=1.40, delta2=0.0, k2=0.25, h=0.01, tol=1e-11):
     return mesh, T_vec, m
 
 
+# %% 数据导出
 def save_csv(path, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as f:
