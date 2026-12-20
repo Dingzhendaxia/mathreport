@@ -132,8 +132,12 @@
 \end{itemize}
 
 截面几何与边界条件均关于两条坐标轴和两条对角线对称。取截面中心为原点，选取第一象限内的 L 形区域作为计算域，记为
+% 统一本页计算域、控制方程与边界定义的等号位置。
+\newlength{\modelrhswidth}
+\settowidth{\modelrhswidth}{$\displaystyle \{(a,y):0\le y\le a\}\cup\{(x,a):0\le x\le a\},$}
+\newcommand{\modelrow}[2]{\makebox[3em][r]{$\displaystyle #1$} = \makebox[\modelrhswidth][l]{$\displaystyle #2$}}
 \begin{equation}
-  \Omega = \bigl([0,b]\times[0,b]\bigr) \setminus \bigl([0,a)\times[0,a)\bigr).
+  \modelrow{\Omega}{\bigl([0,b]\times[0,b]\bigr) \setminus \bigl([0,a)\times[0,a)\bigr).}
 \end{equation}
 采用四分之一截面可使各段边界均与坐标轴平行，省去八分之一截面中斜边的离散处理。此外，计算时未施加对角线对称约束，因此可用求解后的对称误差 \(\max_{(x,y)\in\Omega_h}|T_h(x,y)-T_h(y,x)|\) 检查离散与求解过程，其中 \(\Omega_h\) 为网格节点集。计算域与边界划分见图~\ref{fig:geometry}。
 
@@ -146,16 +150,16 @@
 
 由傅里叶导热定律 \(\mathbf{q}=-k_1\nabla T\) 和能量守恒可得砖壁内部的 Laplace 方程
 \begin{equation}
-  \nabla^2 T = \frac{\partial^2 T}{\partial x^2} + \frac{\partial^2 T}{\partial y^2} = 0, \qquad (x,y)\in\Omega^\circ.
+  \modelrow{\nabla^2 T}{\frac{\partial^2 T}{\partial x^2} + \frac{\partial^2 T}{\partial y^2} = 0, \qquad (x,y)\in\Omega^\circ.}
   \label{eq:pde}
 \end{equation}
 各段边界分别定义为
 \begin{equation}
-  \begin{aligned}
-    \Gamma_{\mathrm{in}}  &= \{(a,y):0\le y\le a\}\cup\{(x,a):0\le x\le a\}, \\
-    \Gamma_{\mathrm{out}} &= \{(b,y):0\le y\le b\}\cup\{(x,b):0\le x\le b\}, \\
-    \Gamma_{\mathrm{sym}} &= \{(0,y):a\le y\le b\}\cup\{(x,0):a\le x\le b\}.
-  \end{aligned}
+  \begin{gathered}
+    \modelrow{\Gamma_{\mathrm{in}}}{\{(a,y):0\le y\le a\}\cup\{(x,a):0\le x\le a\},} \\
+    \modelrow{\Gamma_{\mathrm{out}}}{\{(b,y):0\le y\le b\}\cup\{(x,b):0\le x\le b\},} \\
+    \modelrow{\Gamma_{\mathrm{sym}}}{\{(0,y):a\le y\le b\}\cup\{(x,0):a\le x\le b\}.}
+  \end{gathered}
 \end{equation}
 各开边的对流和对称绝热条件分别为
 \begin{align}
