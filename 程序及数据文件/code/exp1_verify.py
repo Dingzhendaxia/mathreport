@@ -109,7 +109,7 @@ def draw_fig1(fig_dir):
     ax1.set_title("(a)")
     ax1.grid(True, which="major")
     leg1 = [
-        Patch(facecolor="white", edgecolor=BLACK, lw=1.0, label="耐火粘土砖壁 ($k_1$)"),
+        Patch(facecolor="white", edgecolor=BLACK, lw=1.0, label="耐火黏土砖壁 ($k_1$)"),
         Patch(facecolor="white", edgecolor=BLACK, hatch="///", lw=0.9, label="$1/4$ 对称计算域 $\\Omega$"),
         Line2D([0], [0], color=BLACK, lw=1.5, ls="--", label="对称边界"),
     ]
@@ -132,10 +132,10 @@ def draw_fig1(fig_dir):
     ax2.text(0.30, 0.50, "耐火砖 ($k_1$)", ha="center", va="center", fontsize=8.6, color=BLACK,
              bbox=dict(boxstyle="square,pad=0.10", facecolor="white", edgecolor="none"), zorder=7)
     ax2.text(0.18, 0.19, "烟气腔\n（非计算域）", ha="center", va="center", fontsize=8.5, color=BLACK)
-    ax2.text(0.37, 0.37, "内部角点 $(a,a)$", ha="right", va="top", fontsize=8.2, color=BLACK, zorder=8)
-    ax2.text(0.37, 0.02, "内壁中点 $(a,0)$", ha="right", va="bottom", fontsize=8.2, color=BLACK, zorder=8)
-    ax2.text(0.60, 0.635, "外部角点 $(b,b)$", ha="center", va="bottom", fontsize=8.2, color=BLACK, zorder=8)
-    ax2.text(0.60, -0.04, "外壁中点 $(b,0)$", ha="center", va="top", fontsize=8.2, color=BLACK, zorder=8)
+    ax2.text(0.37, 0.37, "内壁角点 $(a,a)$", ha="right", va="top", fontsize=8.2, color=BLACK, zorder=8)
+    ax2.text(0.37, 0.02, "内壁直边中点 $(a,0)$", ha="right", va="bottom", fontsize=8.2, color=BLACK, zorder=8)
+    ax2.text(0.60, 0.635, "外壁角点 $(b,b)$", ha="center", va="bottom", fontsize=8.2, color=BLACK, zorder=8)
+    ax2.text(0.60, -0.04, "外壁直边中点 $(b,0)$", ha="center", va="top", fontsize=8.2, color=BLACK, zorder=8)
 
     ax2.set_xlim(-0.06, 0.72)
     ax2.set_ylim(-0.14, 0.74)
@@ -231,7 +231,7 @@ def draw_fig2(fig_dir):
         ax_c.annotate("", xy=(-0.06, y_arr), xytext=(-0.54, y_arr), arrowprops=flux_arr)
     ax_c.text(-0.62, 0.62, "$h_1,\\; T_{\\infty,1}$", ha="center", va="center", fontsize=8.3, color=BLACK)
 
-    # (d) 内部角点
+    # (d) 内壁角点
     _setup_cv_ax(ax_d, "(d)")
     ax_d.add_patch(Polygon([(-0.5, 0), (-0.5, 0.5), (0.5, 0.5), (0.5, -0.5), (0, -0.5), (0, 0)],
                            closed=True, **cv_kw))
@@ -249,7 +249,7 @@ def draw_fig2(fig_dir):
     ax_d.annotate("", xy=(-0.06, -0.38), xytext=(-0.34, -0.38), arrowprops=flux_arr)
     ax_d.text(-0.68, -0.72, "$h_1,\\; T_{\\infty,1}$", ha="center", va="center", fontsize=8.3, color=BLACK)
 
-    # (e) 外部角点
+    # (e) 外壁角点
     _setup_cv_ax(ax_e, "(e)")
     ax_e.add_patch(Rectangle((-0.5, -0.5), 0.5, 0.5, **cv_kw))
     ax_e.plot([-1.15, 0, 0], [0, 0, -1.08], color=BLACK, lw=1.2, zorder=4)
@@ -429,7 +429,7 @@ def draw_fig3(fig_dir, smooth_rows):
     ax1.xaxis.set_minor_formatter(plt.NullFormatter())
     ax1.tick_params(axis="x", which="minor", top=False, bottom=False)
     ax1.set_ylim(2.2e-3, 2.8)
-    ax1.set_xlabel("网格步长 $h\\;(\\mathrm{m})$")
+    ax1.set_xlabel("无量纲网格步长 $h$")
     ax1.set_ylabel("离散误差 ($^\\circ\\mathrm{C}$)")
     leg3 = ax1.legend(loc="upper right", bbox_to_anchor=(0.95, 0.94),
                       frameon=True, fancybox=False, edgecolor="#000000",
@@ -454,7 +454,7 @@ def draw_fig4(fig_dir, hist_jac, hist_gs, hist_cg, tol_rows):
     ax1.set_xlim(0, 1950)
     ax1.set_ylim(1e-11, 2.5)
     ax1.set_xlabel("迭代步数 $k$")
-    ax1.set_ylabel("相对残差 $\\|A\\mathbf{T}^{(k)}-\\mathbf{b}\\|_\\infty / \\|\\mathbf{b}\\|_\\infty$")
+    ax1.set_ylabel("相对残差")
     ax1.set_title("(a)")
     ax1.grid(True, which="major")
     leg1 = ax1.legend(loc="upper right", bbox_to_anchor=(0.95, 0.94),
@@ -467,19 +467,19 @@ def draw_fig4(fig_dir, hist_jac, hist_gs, hist_cg, tol_rows):
     c_res = [r for r in tol_rows if r["solver"] == "CG"]
     # 纯黑白统一线宽（lw=1.35），以线型区分
     ax2.loglog([r["tol"] for r in j_step], [r["true_err_inf"] for r in j_step],
-               ls="--", color="#000000", lw=1.35, zorder=4,
+               ls="--", marker="o", ms=4, color="#000000", lw=1.35, zorder=4,
                label="Jacobi 相邻迭代差判据")
     ax2.loglog([r["tol"] for r in j_res], [r["true_err_inf"] for r in j_res],
-               "-.", color="#000000", lw=1.35, zorder=5,
+               "s-.", ms=4, color="#000000", lw=1.35, zorder=5,
                label="Jacobi 相对残差判据")
     ax2.loglog([r["tol"] for r in c_res], [r["true_err_inf"] for r in c_res],
-               "-", color="#000000", lw=1.35, zorder=6,
+               "^-", ms=4, color="#000000", lw=1.35, zorder=6,
                label="CG 相对残差判据")
     t_line = np.array([1e-10, 1e-4])
-    ax2.loglog(t_line, t_line, ":", color="#000000", lw=1.35, label="$\\|\\mathbf{e}\\|_\\infty = \\varepsilon$")
+    ax2.loglog(t_line, t_line, ":", color="#000000", lw=1.35, label="数值相等线")
     ax2.invert_xaxis()
-    ax2.set_xlabel("收敛容差 $\\varepsilon$")
-    ax2.set_ylabel("真实最大代数误差 $\\|\\mathbf{T}-\\mathbf{T}^*\\|_\\infty\\;(^\\circ\\mathrm{C})$")
+    ax2.set_xlabel("停止容差的数值")
+    ax2.set_ylabel("与参考解的最大温差 $\\|\\mathbf{T}-\\mathbf{T}_{\\mathrm{ref}}\\|_\\infty\\;(^\\circ\\mathrm{C})$")
     ax2.set_title("(b)")
     ax2.grid(True, which="major")
     leg2 = ax2.legend(loc="upper right", bbox_to_anchor=(0.95, 0.94),

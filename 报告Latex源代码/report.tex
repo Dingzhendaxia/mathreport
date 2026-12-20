@@ -29,8 +29,14 @@
 \setlength{\textfloatsep}{11pt plus 2pt minus 2pt}
 \setlength{\intextsep}{9pt plus 2pt minus 2pt}
 
-\setlength{\parindent}{2em}
-\setlength{\parskip}{0.25em}
+\setlength{\parindent}{2\ccwd}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\pagestyle{plain}
+\setlist{itemsep=2pt,topsep=3pt,parsep=1pt}
+\setlength{\parskip}{0.16em}\linespread{1.23}
 \renewcommand{\arraystretch}{1.15}
 \emergencystretch=3.5em
 \relpenalty=10000
@@ -81,65 +87,58 @@
   \hline
   \formrow[0.58cm] 成员2&匿名 &能源与环境学院 &碳中和科学技术 &  \\
   \hline
-  \formrow[0.58cm] 成员3&匿名  &能源与环境学院 &供热、供燃气、通风及空调工程  & 物理建模、控制体离散推导、报告统稿 \\
+  \formrow[0.58cm] 成员3&匿名  &能源与环境学院 &供热、供燃气、通风及空调工程  & 物理建模、控制容积离散推导、报告统稿 \\
   \hline
   \formrow[0.58cm] 成员4&匿名 &土木工程学院 &工程力学 &  \\
   \hline
-  \formrow[0.58cm] 成员5&匿名 & & &  \\
+  \formrow[0.58cm] 成员5&匿名 &电子科学与工程学院 &电子信息 &  \\
   \hline
 \end{tabularx}}}
 
 \clearpage
-\noindent\textbf{摘要：}方形工业烟囱内壁的角点温度可能低于直边中点温度，一维平壁估算容易漏判角部的酸结露风险。本文以冬季运行的单层耐火砖烟囱为例，在四分之一截面上建立二维稳态导热模型，采用顶点中心控制容积法离散，并用共轭梯度法求解所得的稀疏对称正定方程组。光滑解析算例中，最大范数误差的观测收敛阶为 \(1.999\)。烟囱算例中，工作网格的内壁角点温度与 Richardson 外推值相差 \(0.18\degC\)。基准工况下，一维模型估算的内壁温度为 \(150.70\degC\)，与二维模型给出的直边中点温度 \(150.35\degC\) 接近，但比内壁角点温度 \(124.75\degC\) 高 \(25.95\degC\)。按 \(135\degC\) 的酸露点计算，约 \(5.62\%\) 的内壁周长存在结露风险。网格步长从 \(10\) 减至 \(1.25\,\mathrm{mm}\) 时，对应酸露点的临界导热系数由 \(0.9092\) 降至 \(0.8983\,\mathrm{W/(m\cdot K)}\)。
+\noindent\textbf{摘要：}为判断一维平壁模型在哪些部位可能漏判酸结露风险，本文以单层耐火砖方形烟囱为例，在四分之一截面上建立二维稳态导热模型，采用顶点中心控制容积法离散，并用共轭梯度法求解。光滑方板算例中，最大范数误差的观测收敛阶为 \(1.999\)。在 \(10\,\mathrm{mm}\) 工作网格上，基准工况的内壁角点温度为 \(124.75\degC\)，与 Richardson 外推值仅相差 \(0.18\degC\)，却比一维估算值 \(150.70\degC\) 低 \(25.95\degC\)。按设定的酸露点 \(135\degC\) 计算，约 \(5.62\%\) 的内壁周长存在结露风险。临界导热系数对网格步长较为敏感，当步长由 \(10\,\mathrm{mm}\) 减至 \(1.25\,\mathrm{mm}\) 时，临界值由 \(0.9092\) 降至 \(0.8983\,\mathrm{W/(m\cdot K)}\)。
 
 \vspace{0.3em}
 \noindent\textbf{关键词：}二维稳态导热；控制容积法；对称正定矩阵；共轭梯度法；酸结露
 
 \section{实际问题与专业背景}
 
-含硫燃料燃烧产生的烟气中，三氧化硫与水蒸气可形成硫酸蒸气。当烟囱内壁温度低于烟气的硫酸露点（下文简称酸露点）时，硫酸蒸气可能在壁面凝结，长期作用会腐蚀砌体\cite{gb50051,yang2006}。冬季室外气温低，风又会增强外壁的对流散热，内壁局部温度可能降至酸露点以下。本文取 \(T_{\mathrm{dew}}=135\degC\) 作为算例的结露判据。
+含硫烟气中的三氧化硫与水蒸气可形成硫酸蒸气，一旦内壁温度低于硫酸露点，硫酸蒸气就可能在壁面凝结，长期作用下会腐蚀砌体。冬季气温低，室外风又会增强外壁的对流散热，内壁局部温度更容易降至露点以下。因此，烟囱防腐蚀设计需要结合烟气条件校核内壁温度\cite{gb50051}。本文将硫酸露点简称为酸露点，取 \(T_{\mathrm{dew}}=135\degC\) 作为算例判据。
 
-工程初步校核常用一维平壁模型，按串联热阻估算内壁温度。该模型假定热量沿壁面法向传递，因而无法描述方形烟囱角部的二维热流分布。在角部，热量从较短的内壁段向较长的外壁段扩散，内壁角点的温度可能明显低于直边中点。即使一维估算的壁温高于酸露点，角部仍可能结露。
+工程初步校核常用一维平壁模型，将内外两侧的对流热阻与砖壁导热热阻串联，估算内壁温度。这一估算以热流沿壁面法向传递为前提。方形烟囱的外壁周长大于内壁周长，角部热流会向两侧外壁扩散，因而用直边中段的温度代表整圈内壁，容易漏判角部的结露风险。
 
-为判断一维估算是否会漏判局部结露风险，本文围绕三个问题展开：
-\begin{enumerate}[leftmargin=2em]
-  \item 基准工况下，内壁最低温度是多少？低于酸露点的区段占内壁周长的比例有多大？
-  \item 网格加密和迭代停止判据如何影响计算结果？哪种求解方法适合多次计算烟囱温度场？
-  \item 在壁厚及换热条件不变时，耐火砖导热系数的上限是多少，才能使内壁最低温度不低于酸露点？
-\end{enumerate}
-
-第~3 节建立模型，第~4 节验证数值方法并分析结露风险，第~5、6 节讨论模型和算法的适用性并总结结论。
+要判断这种简化是否会改变校核结论，既要找出内壁温度最低的位置，算出低于酸露点的壁段占总周长的比例，也要辨明网格和迭代误差对这一判断的影响。为此，本文先检验离散精度，比较不同求解器和停止判据，再用经过验证的二维模型与一维估算作对照。在此基础上，保持壁厚和换热条件不变，反求内壁最低温度恰好达到酸露点时的导热系数。
 
 \section{数学模型的建立}
 
-\subsection{模型建立过程}
+\subsection{计算域、控制方程与边界条件}
 
-本文研究冬季稳态运行的方形工业烟囱。烟道截面为边长 \(0.80\,\mathrm{m}\) 的正方形，内半宽 \(a=0.40\,\mathrm{m}\)。烟囱壁由单层耐火黏土砖砌成，壁厚 \(\delta_1=0.20\,\mathrm{m}\)，外半宽 \(b=a+\delta_1=0.60\,\mathrm{m}\)。
+本文选取冬季稳态运行的方形工业烟囱作为研究对象。烟道内边长为 \(0.80\,\mathrm{m}\)，内半宽为 \(a=0.40\,\mathrm{m}\)，四周由厚度为 \(\delta_1=0.20\,\mathrm{m}\) 的单层耐火黏土砖砌成，故外半宽 \(b=a+\delta_1=0.60\,\mathrm{m}\)。
 
-根据传热过程的特点\cite{yang2006,incropera2011}，作如下假设：
+依据稳态导热与对流换热的基本关系\cite{tao2019,bergman2011}，对截面传热作如下简化。
 \begin{itemize}[leftmargin=2em,itemsep=1pt,topsep=2pt]
   \item 烟囱处于稳态传热工况，满足 \(\partial T/\partial t=0\)；
   \item 选取远离进出口的典型截面，假定轴向温度变化对截面传热的影响较小，忽略轴向导热；
   \item 砌体内无热源，耐火砖导热系数 \(k_1\) 为常数；
-  \item 内外壁面施加均匀第三类对流边界条件，暂不计烟气辐射换热、内壁积灰热阻及室外风向差异。
+  \item 内、外壁均采用第三类边界条件，假定各侧主流温度和对流换热系数沿相应壁面均匀分布，忽略辐射换热、内壁积灰热阻及风向差异。
 \end{itemize}
 
-截面几何与边界条件均关于两条坐标轴和两条对角线对称。取截面中心为原点，选取第一象限内的 L 形区域作为计算域：
+截面几何和边界条件关于两条坐标轴及两条对角线对称。取截面中心为原点，第一象限内的 L 形固体区域连同边界记为
 \begin{equation}
   \Omega = \bigl([0,b]\times[0,b]\bigr) \setminus \bigl([0,a)\times[0,a)\bigr).
 \end{equation}
-采用四分之一截面可使各段边界均与坐标轴平行，省去八分之一截面中斜边的离散处理。此外，计算时未施加对角线对称约束，因此可用求解后的对称误差 \(\max|T(x,y)-T(y,x)|\) 检查离散与求解过程。计算域与边界划分见图~\ref{fig:geometry}。
+如图~\ref{fig:geometry} 所示，取四分之一截面后，所有边界均与坐标轴平行，既可避免处理八分之一截面中的斜边，又能保留对角线两侧的节点供相互校验。由于求解时未施加对角线对称约束，可用 \(\max_{(x,y)\in\Omega_h}|T_h(x,y)-T_h(y,x)|\) 检查所得温度场的对称性，其中 \(\Omega_h\) 为网格节点集。
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig1_geometry_domain.pdf}
-  \caption{方形工业烟囱水平截面几何与 \(1/4\) 对称计算域示意图：(a) 全截面结构与对称简化（\(2a=0.80\,\mathrm{m}\)，\(2b=1.20\,\mathrm{m}\)，\(T_{\infty,1}=180\degC\)，\(h_1=30\,\mathrm{W/(m^2\cdot K)}\)，\(T_{\infty,2}=-10\degC\)，\(h_2=25\,\mathrm{W/(m^2\cdot K)}\)）；(b) 第一象限 \(1/4\) 对称 L 形计算域 \(\Omega\) 与边界条件（壁厚 \(\delta_1=b-a=0.20\,\mathrm{m}\)）。}
+  \caption{方形烟囱水平截面与计算域。图 (a) 中斜线标出第一象限的砖壁。图 (b) 中粗实线、细实线和虚线分别表示内壁、外壁和绝热对称边界。尺寸与工况见表~\ref{tab:params}。}
   \label{fig:geometry}
 \end{figure}
 
-由傅里叶导热定律 \(\mathbf{q}=-k_1\nabla T\) 和能量守恒，在上述假设下，砖壁内部的温度满足 Laplace 方程：
+由傅里叶导热定律 \(\mathbf{q}=-k_1\nabla T\) 和能量守恒可得砖壁内部的 Laplace 方程
 \begin{equation}
-  \nabla^2 T = \frac{\partial^2 T}{\partial x^2} + \frac{\partial^2 T}{\partial y^2} = 0, \qquad (x,y)\in\Omega.
+  \nabla^2 T = \frac{\partial^2 T}{\partial x^2} + \frac{\partial^2 T}{\partial y^2} = 0, \qquad (x,y)\in\Omega^\circ.
   \label{eq:pde}
 \end{equation}
 各段边界分别定义为
@@ -150,28 +149,28 @@
     \Gamma_{\mathrm{sym}} &= \{(0,y):a\le y\le b\}\cup\{(x,0):a\le x\le b\}.
   \end{aligned}
 \end{equation}
-对应的第三类对流边界条件与对称绝热条件为
+各开边的对流和对称绝热条件分别为
 \begin{align}
   \Gamma_{\mathrm{in}}:&\quad -k_1\frac{\partial T}{\partial n} = h_1\bigl(T - T_{\infty,1}\bigr), \label{eq:bc_in}\\
   \Gamma_{\mathrm{out}}:&\quad -k_1\frac{\partial T}{\partial n} = h_2\bigl(T - T_{\infty,2}\bigr), \label{eq:bc_out}\\
   \Gamma_{\mathrm{sym}}:&\quad \frac{\partial T}{\partial n} = 0, \label{eq:bc_sym}
 \end{align}
-其中 \(\mathbf{n}\) 为固体域的单位外法向量。下文将固体域的内凹角点 \((a,a)\) 和外凸角点 \((b,b)\) 分别称为内壁角点和外壁角点，图中亦称内部角点和外部角点。
+式中，\(\mathbf n\) 为固体域的单位外法向量，在内壁指向烟道，在外壁指向室外。上述条件分别适用于各段边界的内部，至于两段边界相交的端点，则需沿各自的法向分别计算热流。下文将 \((a,a)\) 和 \((b,b)\) 分别称为内壁角点和外壁角点。
 
-由上述边界条件和调和函数的极值原理，温度应满足 \(-10\degC < T(x,y) < 180\degC\)。为给二维计算提供对照，先用一维平壁模型估算单位面积热阻、热流密度及内外壁温度：
+由于砖壁内没有热源，且两侧的对流换热系数均为正，根据带对流边界的极值原理，壁温应介于 \(-10\degC\) 与 \(180\degC\) 之间。为考察忽略角部传热会带来多大偏差，先按一维平壁计算单位面积热阻、热流密度及内外壁温度。
 \begin{equation}
   \begin{aligned}
     R_{\mathrm{tot}} &= \frac{1}{h_1} + \frac{\delta_1}{k_1} + \frac{1}{h_2}, &
     q^{(1\mathrm{D})} &= \frac{T_{\infty,1} - T_{\infty,2}}{R_{\mathrm{tot}}}, \\
-    T_{w,\mathrm{in}}^{(1\mathrm{D})} &= T_{\infty,1} - \frac{q^{(1\mathrm{D})}}{h_1}, &
-    T_{w,\mathrm{out}}^{(1\mathrm{D})} &= T_{\infty,2} + \frac{q^{(1\mathrm{D})}}{h_2}.
+    T_{\mathrm{w},\mathrm{in}}^{(1\mathrm{D})} &= T_{\infty,1} - \frac{q^{(1\mathrm{D})}}{h_1}, &
+    T_{\mathrm{w},\mathrm{out}}^{(1\mathrm{D})} &= T_{\infty,2} + \frac{q^{(1\mathrm{D})}}{h_2}.
   \end{aligned}
 \end{equation}
-代入表~\ref{tab:params} 中的基准参数，得 \(R_{\mathrm{tot}}=0.21619\,\mathrm{m^2\cdot K/W}\)，\(q^{(1\mathrm{D})}=878.85\,\mathrm{W/m^2}\)，内、外壁温度分别为 \(150.70\degC\) 和 \(25.15\degC\)。按内壁周长 \(8a=3.20\,\mathrm{m}\) 折算，单位高度散热量为 \(Q^{(1\mathrm{D})}=2812.33\,\mathrm{W/m}\)。一维估算的内壁温度高于酸露点 \(15.70\degC\)。然而，烟囱外壁周长为 \(4.80\,\mathrm{m}\)，比内壁长 \(50\%\)。这一几何差异对角点温度及散热量的影响将在第~4.4 节定量分析。
+代入表~\ref{tab:params} 中的参数，得 \(R_{\mathrm{tot}}=0.21619\,\mathrm{m^2\cdot K/W}\)，\(q^{(1\mathrm{D})}=878.85\,\mathrm{W/m^2}\)，由此算得内、外壁温度分别为 \(150.70\degC\) 和 \(25.15\degC\)。按一维估算，内壁温度高于酸露点 \(15.70\degC\)。由于外壁周长为 \(4.80\,\mathrm m\)，比内壁周长大 \(50\%\)，折算单位高度散热量时需明确所用的周长。本文以烟气侧为基准，按内壁周长 \(8a=3.20\,\mathrm m\) 折算，得 \(Q^{(1\mathrm D)}=8a q^{(1\mathrm D)}=2812.33\,\mathrm{W/m}\)。
 
 \subsection{变量、参数与数据}
 
-表~\ref{tab:params} 列出算例的几何尺寸、边界条件和材料参数。
+表~\ref{tab:params} 列出了本算例的几何尺寸、材料参数与边界条件。工业绝热工程中保温计算的参数选取可参见 GB 50264 第 5.8 节\cite{gb50264}，本算例则仅考虑壁面与流体间的对流换热，故表中的 \(h_2\) 为给定的外壁对流换热系数。
 
 \begin{table}[!ht]
   \centering
@@ -186,11 +185,11 @@
     \midrule
     烟道半宽 & \(a\) & \(0.40\) & \(\mathrm{m}\) & 对应 \(0.80\,\mathrm{m}\times 0.80\,\mathrm{m}\) 方形烟道 \\
     耐火黏土砖壁厚 & \(\delta_1\) & \(0.20\) & \(\mathrm{m}\) & 砖体外半宽 \(b=a+\delta_1=0.60\,\mathrm{m}\) \\
-    烟气主流温度 & \(T_{\infty,1}\) & \(180\) & \(\unitC\) & 工业锅炉尾部烟道典型排烟温度\cite{yang2006} \\
-    内壁对流换热系数 & \(h_1\) & \(30\) & \(\mathrm{W/(m^2\cdot K)}\) & 烟道内中低流速烟气强迫对流典型值\cite{incropera2011} \\
-    冬季室外空气温度 & \(T_{\infty,2}\) & \(-10\) & \(\unitC\) & 北方冬季采暖期室外计算低温（工程经验取值） \\
-    外壁对流换热系数 & \(h_2\) & \(25\) & \(\mathrm{W/(m^2\cdot K)}\) & 冬季室外有风强迫对流典型值\cite{gb50264} \\
-    耐火砖导热系数 & \(k_1\) & \(1.40\) & \(\mathrm{W/(m\cdot K)}\) & 常物性基准（扫描 \(0.60\)--\(2.00\)）\cite{yang2006} \\
+    烟气主流温度 & \(T_{\infty,1}\) & \(180\) & \(\unitC\) & 给定的烟气侧主流温度 \\
+    内壁对流换热系数 & \(h_1\) & \(30\) & \(\mathrm{W/(m^2\cdot K)}\) & 给定的烟气侧对流换热系数 \\
+    冬季室外空气温度 & \(T_{\infty,2}\) & \(-10\) & \(\unitC\) & 冬季低温工况设定值 \\
+    外壁对流换热系数 & \(h_2\) & \(25\) & \(\mathrm{W/(m^2\cdot K)}\) & 给定的室外侧对流换热系数 \\
+    耐火砖导热系数 & \(k_1\) & \(1.40\) & \(\mathrm{W/(m\cdot K)}\) & 常物性假设，扫描范围为 \(0.60\) 至 \(2.00\) \\
     烟气硫酸露点 & \(T_{\mathrm{dew}}\) & \(135\) & \(\unitC\) & 算例设定值，实际取决于烟气成分 \\
     \bottomrule
   \end{tabularx}
@@ -198,182 +197,146 @@
 
 本文以 \(T_{\mathrm{in,mid}}\)、\(T_{\mathrm{in,cor}}\) 分别表示内壁直边中点和角点温度，外壁相应温度记为 \(T_{\mathrm{out,mid}}\)、\(T_{\mathrm{out,cor}}\)。除上述特征温度外，还计算单位高度散热量 \(Q\) 和温度梯度幅值 \(|\nabla T|\)，以考察整体散热和角部传热的差异。
 
-\subsection{实际问题中的计算目标}
+\newpage\subsection{计算指标与精度要求}
 
-为回答第~2 节提出的问题，规定以下计算指标和精度要求：
 \begin{enumerate}[leftmargin=2em]
   \item 计算基准工况的四个特征温度、网格节点上的最大温度梯度幅值和单位高度散热量。将内壁上 \(T<T_{\mathrm{dew}}\) 的区段定义为结露风险区，计算其长度占内壁总周长的比例。
-  \item 用光滑解析解检验空间收敛阶是否接近 2。将工作网格的结果分别与最细网格结果和 Richardson 外推值比较，要求内壁角点温度的绝对偏差小于 \(0.2\degC\)，散热量的相对偏差小于 \(0.1\%\)。在烟囱网格验证中，要求线性方程组相对残差不超过 \(10^{-10}\)，对角线对称误差小于 \(10^{-11}\degC\)，按复化梯形公式计算的热量平衡相对偏差小于 \(10^{-10}\)。
-  \item 以 \(T_{\mathrm{in,cor}}\ge T_{\mathrm{dew}}\) 为防结露条件，求解 \(g(k_1)=T_{\mathrm{in,cor}}(k_1)-T_{\mathrm{dew}}=0\)。用二分法定位临界值，用割线法在不同网格上求 \(k_{1,\max}\)，要求最终温度残差 \(|g|<10^{-7}\degC\)。
+  \item 先用光滑方板检验五点格式的收敛阶，再对烟囱基准工况采用 \(40\)、\(20\)、\(10\)、\(5\,\mathrm{mm}\) 四级网格进行验证。将工作网格的结果分别与 \(5\,\mathrm{mm}\) 网格结果和 Richardson 外推值比较，要求内壁角点温度的绝对偏差小于 \(0.2\degC\)，单位高度散热量的相对偏差小于 \(0.1\%\)。
+  \item 四级网格上显式重算的相对残差不得超过 \(10^{-10}\)，对角线对称误差须小于 \(10^{-11}\degC\)，梯形求积的热量平衡相对偏差须小于 \(10^{-10}\)。
+  \item 防结露要求整圈内壁满足 \(\min_{\Gamma_{\mathrm{in}}}T\ge T_{\mathrm{dew}}\)。确认最低温度位于内壁角点后，令 \(g_h(k_1)=T_{\mathrm{in,cor},h}(k_1)-T_{\mathrm{dew}}\)，先用二分法定位零点，再用割线法求各级网格上的临界值 \(k_{1,\max}(h)\)。最终的温度残差须满足 \(|g_h|<10^{-7}\degC\)。
 \end{enumerate}
 
 \section{数值方法与计算结果}
 
-\subsection{所采用的数值方法}
+\subsection{控制容积离散与求解方法}
 
 \paragraph{网格与控制容积划分。}在计算域 \(\Omega\) 上建立均匀正交网格，取 \(\Delta x=\Delta y=h\)，使 \(n_a=a/h\) 和 \(n_b=b/h\) 均为整数。剔除烟道空腔内的网格点（\(i<n_a\) 且 \(j<n_a\)）后，待求温度的节点数为 \(N=(n_b+1)^2-n_a^2\)。
 
-用相邻节点连线的中垂线和计算域边界围成各节点的\textbf{控制容积}，又称元体\cite{yang2006}。内部节点的控制容积为边长 \(h\) 的正方形。平直边界上非端点节点、外壁角点和内壁角点的控制容积面积分别为 \(h^2/2\)、\(h^2/4\) 和 \(3h^2/4\)。对称轴与壁面的交点处，控制容积面积为 \(h^2/4\)。
+相邻节点连线的中垂线与计算域边界围成节点控制容积。内部节点的控制容积面积为 \(h^2\)，平直边界非端点处为 \(h^2/2\)，内壁角点处为 \(3h^2/4\)，外壁角点及对称轴与壁面的交点处均为 \(h^2/4\)。
 
-\paragraph{节点热平衡方程。}采用热平衡法（顶点中心控制容积法）建立节点方程\cite{yang2006,patankar1980}。沿烟囱高度方向取单位长度，以流入控制容积的热流量为正。
+\paragraph{节点热平衡方程。}采用顶点中心控制容积法\cite{patankar1980} 建立各节点的热平衡方程时，热流量均按单位高度计算，并约定流入控制容积的方向为正。这与边界条件中采用的外法向相反。
 
-记网格单元 \([c_ih,(c_i+1)h]\times[c_jh,(c_j+1)h]\) 的导热系数为 \(k(c_i,c_j)\)，在砖体内取 \(k_1\)，在空腔与域外取 \(0\)。对节点 \(P=(i,j)\) 及其东、西、北、南四个邻点 \(E,W,N,S\)，控制容积的四个界面（记为 \(e,w,n,s\)）上的导热量按傅里叶定律离散。以东界面 \(e\) 为例，完整界面总长 \(\Delta y=h\)，上、下半段各长 \(h/2\)，分别属于单元 \((i,j)\) 与 \((i,j-1)\)，两节点间距为 \(\Delta x=h\)。由此可得节点 \(E\) 经界面 \(e\) 导入元体 \(P\) 的单位高度导热量：
+记左下角为 \((ih,jh)\) 的网格单元的导热系数为 \(k(i,j)\)，砖壁内取 \(k_1\)，空腔和域外则取零，以便在组装时排除无效界面。将节点 \(P\) 的东、西、北、南邻点分别记为 \(E,W,N,S\)。以东界面 \(e\) 为例，其上、下半段各长 \(h/2\)，分别位于单元 \((i,j)\) 和 \((i,j-1)\) 内。由于节点 \(P,E\) 相距 \(h\)，按傅里叶定律将两段导热量相加，得
 \begin{equation}
   \Phi_e = \left[k(i,j-1)\frac{h/2}{h} + k(i,j)\frac{h/2}{h}\right](T_E - T_P) = G_e(T_E - T_P),
   \label{eq:heat_flux_e}
 \end{equation}
-其中 \(G_e = \frac{1}{2}k(i,j-1) + \frac{1}{2}k(i,j)\) 为节点 \(P,E\) 间的单位高度\textbf{等效热导}（固体内部取 \(k_1\)，紧贴边界的半界面取 \(k_1/2\)），单位为 \(\mathrm{W/(m\cdot K)}\)。其余三个方向的导热量 \(\Phi_w,\Phi_n,\Phi_s\) 及等效热导 \(G_w,G_n,G_s\) 同理可得。
+其中 \(G_e=[k(i,j-1)+k(i,j)]/2\) 为单位高度等效热导，单位为 \(\mathrm{W/(m\cdot K)}\)。当界面两段均位于砖壁内时，热导为 \(k_1\)，若只有一半参与导热，热导便减为 \(k_1/2\)。其余三个界面的热导 \(G_w,G_n,G_s\) 可同理求得。
 
 对内部节点，稳态下流入控制容积的净热流量为零，即 \(\Phi_e+\Phi_w+\Phi_n+\Phi_s=0\)。对边界节点，还需计入穿过计算域边界的热流量。记流入控制容积的边界热流密度为 \(q_{\mathrm{w}}\)，则有
 \begin{equation}
   \Phi_e+\Phi_w+\Phi_n+\Phi_s+q_{\mathrm{w}}\ell_P=0,
 \end{equation}
-其中 \(\ell_P\) 为相应边界段的长度。对称边界绝热，取 \(q_{\mathrm{w}}=0\)。根据牛顿冷却公式，内壁取 \(q_{\mathrm{w}}=h_1(T_{\infty,1}-T_P)\)，外壁取 \(q_{\mathrm{w}}=h_2(T_{\infty,2}-T_P)\)。图~\ref{fig:cv} 所示 5 类典型节点的离散方程如下，其余方位可由对称性得到。
+由于对称边界绝热，\(\ell_P\) 只计参与对流的壁段长度。按流入为正的约定，内、外壁的 \(q_{\mathrm w}\) 分别为 \(h_1(T_{\infty,1}-T_P)\) 和 \(h_2(T_{\infty,2}-T_P)\)。将相应的热导和对流项代入热平衡方程，得到图~\ref{fig:cv} 所示五类节点的离散方程
 \begin{align}
-  \text{1）均质内节点：}\; & 4k_1\,T_P - k_1(T_E+T_W+T_N+T_S) = 0, \label{eq:disc_int}\\
-  \text{2）对称绝热（\(y=0\)）：}\; & 2k_1\,T_P - k_1\,T_N - \frac{k_1}{2}(T_E+T_W) = 0, \label{eq:disc_sym}\\
-  \text{3）平直对流（\(x=a\)）：}\; & (2k_1 + h_1 h)T_P - k_1 T_E - \frac{k_1}{2}(T_N+T_S) = h_1 h\,T_{\infty,1}, \label{eq:disc_conv}\\
+  \text{1）内部节点：}\; & 4k_1\,T_P - k_1(T_E+T_W+T_N+T_S) = 0, \label{eq:disc_int}\\
+  \text{2）对称边界：}\; & 2k_1\,T_P - k_1\,T_N - \frac{k_1}{2}(T_E+T_W) = 0, \label{eq:disc_sym}\\
+  \text{3）平直内壁：}\; & (2k_1 + h_1 h)T_P - k_1 T_E - \frac{k_1}{2}(T_N+T_S) = h_1 h\,T_{\infty,1}, \label{eq:disc_conv}\\
   \text{4）内壁角点：}\; & (3k_1 + h_1 h)T_P - k_1(T_E+T_N) - \frac{k_1}{2}(T_W+T_S) = h_1 h\,T_{\infty,1}, \label{eq:disc_incor}\\
   \text{5）外壁角点：}\; & (k_1 + h_2 h)T_P - \frac{k_1}{2}(T_W+T_S) = h_2 h\,T_{\infty,2}. \label{eq:disc_outcor}
 \end{align}
-将式~\eqref{eq:disc_conv}--\eqref{eq:disc_outcor} 两端同除以 \(k_1/2\)，可将系数写成含网格毕渥数（\(h_1 h/k_1\) 或 \(h_2 h/k_1\)）的形式\cite{yang2006}。组装方程组时，本文保留原始热平衡方程的量纲，不单独缩放边界方程，以保持系数矩阵的对称性。
+式~\eqref{eq:disc_sym} 和式~\eqref{eq:disc_conv} 分别对应 \(y=0\) 的对称边界和 \(x=a\) 的平直内壁。组装时保留各行的原始热导系数，使相邻节点共享同一界面热导。
 
 \begin{figure}[!htb]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig2_control_volumes.pdf}
-  \caption{热平衡法（顶点中心控制容积法）5 类典型节点离散示意图：(a) 均质内节点（完整元体 \(h\times h\)）；(b) 对称绝热边界节点（\(1/2\) 元体）；(c) 平直内壁对流边界节点（\(1/2\) 元体）；(d) 内壁角点（\(3/4\) 元体）；(e) 外壁角点（\(1/4\) 元体）。}
+  \caption{典型节点的控制容积。斜线表示控制容积。图 (a) 至 (e) 依次为内部节点、对称边界节点、平直内壁节点、内壁角点和外壁角点，对应式~\eqref{eq:disc_int} 至式~\eqref{eq:disc_outcor}。}
   \label{fig:cv}
 \end{figure}
 
-\paragraph{线性方程组、矩阵性质与离散能量守恒。}按行对节点连续编号，每行内按 \(i\) 递增的顺序编号，行与行之间按 \(j\) 递增的顺序排列。对称轴与壁面的交点仅有长 \(h/2\) 的边界段参与对流换热。将这些交点的热平衡方程与式~\eqref{eq:disc_int}--\eqref{eq:disc_outcor} 所示的节点方程一并组装，得到
+\paragraph{矩阵性质与离散能量守恒。}对称轴和壁面的交点仅有长 \(h/2\) 的对流壁段。例如，在 \((a,0)\) 处，东、北两侧均为半界面，故
+\[
+  (k_1+h_1h/2)T_P-\tfrac{k_1}{2}(T_E+T_N)=(h_1h/2)T_{\infty,1}.
+\]
+将节点按 \(j\) 递增的顺序逐行排列，在每行内按 \(i\) 递增编号，再将各节点的热平衡方程组装为
 \begin{equation}
   A\mathbf{T} = \mathbf{b},
   \label{eq:linear_system}
 \end{equation}
-其中 \(A=(a_{uv})\in\mathbb{R}^{N\times N}\) 为稀疏带状系数矩阵，\(\mathbf{T}=(T_1,\dots,T_N)^T\in\mathbb{R}^N\) 为节点温度向量，\(\mathbf{b}\in\mathbb{R}^N\) 为对流边界已知项组成的右端项向量。为便于刻画矩阵结构，引入以下三个记号：
-\begin{itemize}[leftmargin=2em,itemsep=1pt,topsep=2pt]
-  \item 相邻节点 \(u,v\) 间的单位高度等效热导记为 \(G_{uv}=G_{vu}\ge 0\)，对应方向上的 \(G_e,G_w,G_n,G_s\)；
-  \item \(\ell_u\) 为节点 \(u\) 对应的对流边界长度。平直壁面的非端点节点取 \(h\)，内、外壁角点两侧各计 \(h/2\)，对称轴与壁面的交点取 \(h/2\)，其余节点取 \(0\)。
-  \item 节点 \(u\) 的对流换热系数记为 \(h_{\mathrm{conv}}\)：内壁 \(\Gamma_{\mathrm{in}}\) 取 \(h_1\)，外壁 \(\Gamma_{\mathrm{out}}\) 取 \(h_2\)，其余节点取 \(0\)。
-\end{itemize}
+其中 \(\mathbf T\) 为节点温度向量。记节点 \(u\) 所对应的对流壁段总长为 \(\ell_u\)，则平直壁面的非端点取 \(h\)，内、外壁角点各计两段 \(h/2\)，而对称轴与壁面的交点只计一段 \(h/2\)。其余节点的对流壁段长度为零。令 \(H_u=h_i\ell_u\)，内壁取 \(i=1\)，外壁取 \(i=2\)，无对流时 \(H_u=b_u=0\)。由于相邻节点共用同一界面，其热导满足 \(G_{uv}=G_{vu}>0\)，不相邻时取零。由此可得
+\[
+ a_{uv}=-G_{uv}\ (u\ne v),\qquad
+ a_{uu}=\sum_{v\ne u}G_{uv}+H_u,\qquad
+ b_u=H_u T_{\infty,i}\quad(H_u>0).
+\]
+稀疏带状矩阵 \(A\in\mathbb R^{N\times N}\) 对称且弱对角占优，对流边界对应的行严格对角占优。正热导连接的网格连通，故 \(A\) 不可约。对任意非零向量 \(\mathbf x\in\mathbb R^N\)，有
 
-相邻节点共用同一界面，故 \(a_{uv}=a_{vu}=-G_{uv}\le 0\)（\(u\neq v\)，不相邻时取 \(G_{uv}=0\)）。主对角元为 \(a_{uu}=\sum_{v\neq u}G_{uv}+h_{\mathrm{conv}}\ell_u > 0\)。各行均满足弱对角占优，对流边界节点所在行严格对角占优。由于网格连通，矩阵不可约，故 Jacobi 和 Gauss--Seidel 迭代均收敛\cite{li2008}。对任意非零向量 \(\mathbf{x}\in\mathbb{R}^N\)，有
 \begin{equation}
-  \mathbf{x}^T A \mathbf{x} = \sum_{(u,v)\in\mathcal{E}} G_{uv}(x_u - x_v)^2 + \sum_{u\in\Gamma_{\mathrm{in}}} h_1\ell_u x_u^2 + \sum_{u\in\Gamma_{\mathrm{out}}} h_2\ell_u x_u^2 > 0,
+  \mathbf{x}^{\mathsf T} A \mathbf{x} = \sum_{(u,v)\in\mathcal{E}} G_{uv}(x_u - x_v)^2 + \sum_{u\in\Gamma_{\mathrm{in}}} h_1\ell_u x_u^2 + \sum_{u\in\Gamma_{\mathrm{out}}} h_2\ell_u x_u^2 > 0,
 \end{equation}
-其中 \(\mathcal{E}\) 为相邻节点组成的无向边集合，每条边只计一次。若第一项为零，则由网格连通性可知所有 \(x_u\) 相等。此时非零常向量的边界项为正，故二次型严格为正。因此 \(A\) 为对称正定（SPD）矩阵，方程组有唯一解，且适合用共轭梯度法求解。
+其中 \(\mathcal{E}\) 为相邻节点组成的无向边集合，每条边只计一次。第一项若为零，网格的连通性就要求所有 \(x_u\) 相等，而对非零常向量，两个对流边界项均为正。因此，任意非零向量对应的二次型均严格为正。矩阵 \(A\) 对称正定（SPD），故方程组有唯一解，可用共轭梯度法求解。
 
-此外，将线性系统~\eqref{eq:linear_system} 的全部方程求和，内部相邻节点间的导热量成对抵消，直接得到离散能量守恒关系：
+此外，将线性系统~\eqref{eq:linear_system} 的全部方程求和，内部相邻节点间的导热量成对抵消，直接得到离散能量守恒关系
 \begin{equation}
   \sum_{u\in\Gamma_{\mathrm{in}}} h_1 \ell_u \bigl(T_{\infty,1} - T_u\bigr) = \sum_{u\in\Gamma_{\mathrm{out}}} h_2 \ell_u \bigl(T_u - T_{\infty,2}\bigr).
   \label{eq:discrete_energy_id}
 \end{equation}
-在每条直边上，控制容积对应的边界长度恰好是复化梯形公式的求积权重。因此，对离散方程组的精确解，按该公式计算的内壁吸热量等于外壁散热量。实际计算中的差值还受求解残差和舍入误差影响。
+由于控制容积在各直边上所占的长度恰好等于复化梯形公式的求积权重，上述守恒关系也可用于检查近似解。记残差为 \(\mathbf r=\mathbf b-A\mathbf T\)，则全截面的梯形求积结果满足
+\[
+ Q_{\mathrm{in,trap}}-Q_{\mathrm{out,trap}}=4\mathbf 1^{\mathsf T}\mathbf r .
+\]
+对离散精确解，等式右端为零，内壁吸热量与外壁散热量相等。实际计算中，除了浮点舍入的影响，不同节点的残差还可能相互抵消，因此即使总热量接近平衡，也不能据此断定局部温度足够准确。
 
-\paragraph{线性方程组的求解方法与停止判据。}矩阵 \(A\) 每行至多有 5 个非零元，其 2-范数条件数随网格加密按 \(\kappa_2(A)=O(h^{-2})\) 增长。为比较稠密直接法和稀疏迭代法在本算例中的表现\cite{li2008}，本文用 Python 实现以下 4 种方法，并以 SciPy 稀疏直接求解器 \texttt{spsolve} 的计算结果作为参考解。
+\paragraph{线性求解与停止判据。}矩阵 \(A\) 每行至多有 5 个非零元，且由对称正定性可知，其条件数 \(\kappa_2(A)=\lambda_{\max}(A)/\lambda_{\min}(A)\)。下文将结合四级网格的计算结果，考察条件数随 \(h\) 的变化。为比较直接法与迭代法在这一稀疏系统上的表现\cite{sun2022}，本文编写了四种求解器，并以 SciPy 稀疏直接法 \texttt{spsolve} 的解 \(\mathbf T_{\mathrm{ref}}\) 为数值参照。
 \begin{itemize}[leftmargin=2em,itemsep=2pt,topsep=2pt]
-  \item \textbf{列主元高斯消元法（GEPP）：}在每步消元前从当前列尚未消元的元素中选取绝对值最大的元素作为主元，以抑制舍入误差增长；稠密消元的浮点运算量主项为 \(2N^3/3\)。
-  \item \textbf{定常迭代法（Jacobi 与 Gauss--Seidel）：}将矩阵分裂为 \(A=D-L-U\)，其中 \(D\) 为由主对角元组成的对角矩阵，\(-L\) 与 \(-U\) 分别为严格下、上三角部分。Jacobi 迭代与逐点使用最新值的 Gauss--Seidel（GS）迭代格式分别为
+  \item \textbf{列主元高斯消元法（GEPP）。}在每步消元前从当前列尚未消元的元素中选取绝对值最大的元素作为主元，以使消元乘子的绝对值不超过 1；稠密消元的浮点运算量主项为 \(2N^3/3\)。
+  \item \textbf{定常迭代法（Jacobi 与 Gauss--Seidel）。}将矩阵分裂为 \(A=D-L-U\)，其中 \(D\) 为由主对角元组成的对角矩阵，\(-L\) 与 \(-U\) 分别为严格下、上三角部分。Jacobi 迭代与逐点使用最新值的 Gauss--Seidel（GS）迭代格式分别为
   \begin{equation}
-    \mathbf{T}^{(k+1)} = B_J \mathbf{T}^{(k)} + D^{-1}\mathbf{b},\qquad
-    \mathbf{T}^{(k+1)} = B_{\mathrm{GS}} \mathbf{T}^{(k)} + (D-L)^{-1}\mathbf{b},
+    \begin{aligned}
+      \mathbf T^{(k+1)}&=B_{\mathrm J}\mathbf T^{(k)}+D^{-1}\mathbf b,& B_{\mathrm J}&=D^{-1}(L+U),\\
+      \mathbf T^{(k+1)}&=B_{\mathrm{GS}}\mathbf T^{(k)}+(D-L)^{-1}\mathbf b,& B_{\mathrm{GS}}&=(D-L)^{-1}U .
+    \end{aligned}
   \end{equation}
-  其中迭代矩阵 \(B_J = D^{-1}(L+U)\)，\(B_{\mathrm{GS}} = (D-L)^{-1}U\)。在本文采用的节点编号和五点格式下，两者的谱半径满足 \(\rho(B_{\mathrm{GS}})=\rho(B_J)^2\)，在固定精度要求下，迭代步数均随网格加密按 \(O(h^{-2})\) 增长\cite{li2008}。
-  \item \textbf{共轭梯度法（CG）：}针对对称正定矩阵 \(A\)，将求解 \(A\mathbf{T}=\mathbf{b}\) 等价转化为极小化二次泛函 \(\phi(\mathbf{T})=\frac{1}{2}\mathbf{T}^T A\mathbf{T}-\mathbf{b}^T\mathbf{T}\)，并沿一组关于 \(A\) 共轭的搜索方向逐次寻优。每步仅需一次稀疏矩阵与向量的乘法与两次向量内积，在给定相对能量范数误差要求下，迭代步数的理论上界按 \(O(\sqrt{\kappa_2(A)})=O(h^{-1})\) 增长\cite{saad2003}。
+  由不可约对角占优性，两种迭代均收敛。按上述行序编号，每条非零邻接边从低编号到高编号时，层号 \(i+j\) 恰增加 1，满足一致排序条件，故 \(\rho(B_{\mathrm{GS}})=\rho(B_{\mathrm J})^2\)。
+
+  \item \textbf{共轭梯度法（CG）。}对 SPD 矩阵，求解线性系统等价于极小化 \(\phi(\mathbf T)=\tfrac12\mathbf T^{\mathsf T}A\mathbf T-\mathbf b^{\mathsf T}\mathbf T\)。CG 沿 \(A\) 共轭方向搜索，每步需一次稀疏矩阵向量乘和两次内积。精确算术下，若要求能量范数误差相对初始误差缩小到固定比例，所需步数的上界为 \(O(\sqrt{\kappa_2(A)})\)\cite{saad2003}。这一上界不直接预测相对残差首次达标的步数。
 \end{itemize}
 
-停止迭代时，单步改变量与解的误差可能相差很大。记离散方程组的精确解为 \(\mathbf{T}^\ast=A^{-1}\mathbf{b}\)。对迭代矩阵为 \(B\) 的定常迭代法，若迭代后期的误差主要由对应于正特征值 \(\rho(B)\) 的分量决定，则可作如下估计\cite{li2008}：
+记离散精确解为 \(\mathbf T^\ast\)，代数误差为 \(\mathbf e^{(k)}=\mathbf T^{(k)}-\mathbf T^\ast\)。则 \(\mathbf e^{(k)}=-A^{-1}\mathbf r^{(k)}\)，故同一相对残差容差在不同网格上未必对应相同温度精度。对于迭代矩阵为 \(B\) 的定常迭代，若后期误差主要沿特征值 \(+\rho(B)\) 对应的方向衰减，则有
 \begin{equation}
   \|\mathbf{T}^{(k)} - \mathbf{T}^\ast\|_\infty \approx \frac{\rho(B)}{1-\rho(B)}\,\|\mathbf{T}^{(k)} - \mathbf{T}^{(k-1)}\|_\infty.
   \label{eq:false_conv}
 \end{equation}
-以第~4.3 节 \(N=561\) 的 Jacobi 迭代为例，\(\rho(B_J)\approx0.98914\)，式~\eqref{eq:false_conv} 中的系数约为 \(91.1\)。因此，单步改变量降至给定容差时，最大温度误差仍可能达到该容差的数十倍。
+当 \(N=561\) 时，\(\rho(B_{\mathrm J})\approx0.98914\)，式~\eqref{eq:false_conv} 的放大系数约为 \(91.1\)。若负特征值对应的振荡分量不可忽略，单一正模态估计可能失效。
 
-除专门比较停止判据的试验外，本文采用无穷范数相对残差 \(\|\mathbf{b}-A\mathbf{T}^{(k)}\|_\infty/\|\mathbf{b}\|_\infty<\varepsilon\) 作为迭代停止条件。光滑解析算例、烟囱基准工况四级网格验证和求解器性能对比分别取 \(\varepsilon=10^{-13}\)、\(10^{-12}\) 和 \(10^{-10}\)。基准工况、参数扫描及求根过程中的线性求解均取 \(\varepsilon=10^{-11}\)。
+除停止判据试验外，迭代法以 \(\|\mathbf r^{(k)}\|_\infty/\|\mathbf b\|_\infty<\varepsilon\) 为停止条件。CG 在迭代中递推残差，结束后以 \(\mathbf b-A\mathbf T^{(k)}\) 重算并报告相对残差。光滑方板、烟囱四级网格验证和求解器对比分别取 \(\varepsilon=10^{-13}\)、\(10^{-12}\) 和 \(10^{-10}\)。基准温度场、参数扫描及求根中的线性求解取 \(\varepsilon=10^{-11}\)。
 
 \paragraph{数值微分与积分、误差估计及非线性求根。}求得节点温度后，按以下方法计算热流、估计离散误差并反求临界导热系数。
 \begin{itemize}[leftmargin=2em,itemsep=2pt,topsep=2pt]
-  \item \textbf{温度梯度与边界热流量。}分别沿 \(x\)、\(y\) 方向计算偏导数。若该方向两侧均有相邻节点，则采用二阶中心差分，否则采用三点单侧差分。由傅里叶定律 \(\mathbf{q}=-k_1\nabla T\) 得到局部热流密度。根据截面对称性，全截面单位高度的内壁吸热量与外壁散热量分别为
+  \item \textbf{温度梯度与边界热流量。}沿 \(x\)、\(y\) 方向计算偏导数时，若节点在该方向的两侧均有邻点，便采用二阶中心差分，否则采用三点单侧差分。由所得梯度和傅里叶定律 \(\mathbf{q}=-k_1\nabla T\) 可求得局部热流密度。利用截面对称性，全截面单位高度的内壁吸热量与外壁散热量分别为
   \begin{equation}
     Q_{\mathrm{in}} = 4\int_{\Gamma_{\mathrm{in}}} h_1\bigl(T_{\infty,1}-T\bigr)\,\mathrm{d}s,\qquad
     Q_{\mathrm{out}} = 4\int_{\Gamma_{\mathrm{out}}} h_2\bigl(T-T_{\infty,2}\bigr)\,\mathrm{d}s,
   \end{equation}
-  对上述两个积分均采用复化梯形公式和复化 Simpson 公式计算。若子区间数为奇数，最后三个子区间采用 Simpson \(3/8\) 公式。定义热量平衡相对偏差为 \(\delta Q = |Q_{\mathrm{in}}-Q_{\mathrm{out}}|/Q_{\mathrm{in}}\)，两种求积方法对应的偏差分别记为 \(\delta Q_{\mathrm{trap}}\) 和 \(\delta Q_{\mathrm{Simp}}\)。下文以复化梯形公式算得的 \(Q_{\mathrm{in}}\) 作为单位高度散热量 \(Q\)。
-  \item \textbf{离散误差阶检验与 Richardson 外推：}对具有解析解 \(T_{\mathrm{ex}}\) 的算例，定义步长 \(h\) 下的最大范数误差与离散 \(L_2\) 误差（通记为 \(e_h\)）：
+  对上述两个积分均采用复化梯形公式和复化 Simpson 公式计算。若子区间数为奇数，最后三个子区间采用 Simpson \(3/8\) 公式。定义热量平衡相对偏差为 \(\eta = |Q_{\mathrm{in}}-Q_{\mathrm{out}}|/Q_{\mathrm{in}}\)，两种求积方法对应的偏差分别记为 \(\eta_{\mathrm{trap}}\) 和 \(\eta_{\mathrm{Simp}}\)。下文以复化梯形公式算得的 \(Q_{\mathrm{in}}\) 作为单位高度散热量 \(Q\)。
+  \item \textbf{离散误差阶检验与 Richardson 外推。}对具有解析解 \(T_{\mathrm{ex}}\) 的算例，定义步长 \(h\) 下的最大范数误差与节点均方根误差，即归一化离散 \(L_2\) 误差（通记为 \(e_h\)）：
   \begin{equation}
     e_\infty = \|T_h-T_{\mathrm{ex}}\|_\infty,\qquad
     e_{L_2} = \sqrt{\frac{1}{N}\sum_{u=1}^N \bigl(T_{h,u}-T_{\mathrm{ex},u}\bigr)^2}.
   \end{equation}
-  对光滑算例，用相邻两级网格误差之比计算收敛阶 \(p\)。对烟囱算例，记网格步长为 \(h\) 时的内壁角点温度或单位高度散热量为 \(f_h\)，用三套逐级加密的网格 \((h,\,h/2,\,h/4)\) 计算观测收敛阶 \(p_{\mathrm{obs}}\) 和 Richardson 外推值 \(f_{\mathrm{ext}}\)：
+方板有解析解，可直接由相邻两级网格的误差比求阶。烟囱算例则需比较不同网格上的计算结果。记 \(f_h\) 为内壁角点温度或单位高度散热量，假定 \(f_h=f+C h^p+o(h^p)\)，其中 \(C\ne0,\ p>0\)。若 \(h,h/2,h/4\) 三套网格的相邻差同号、非零且绝对值递减，便可按下式估计观测阶和外推值。
   \begin{equation}
     p = \log_2\!\left(\frac{e_h}{e_{h/2}}\right),\qquad
     p_{\mathrm{obs}} = \log_2\left|\frac{f_h - f_{h/2}}{f_{h/2} - f_{h/4}}\right|,\qquad
     f_{\mathrm{ext}} = f_{h/4} + \frac{f_{h/4} - f_{h/2}}{2^{p_{\mathrm{obs}}}-1}.
   \end{equation}
-  \item \textbf{非线性方程求根。}给定 \(k_1\) 后，先用 CG 法求解温度场，再计算角点温度与酸露点之差 \(g(k_1)\)。二分法在端点函数值异号的区间 \([l_m,r_m]\) 内取中点 \(k_1^{(m)}=(l_m+r_m)/2\)，根据函数值的符号更新区间。割线法从两个初值出发，按下式迭代：
+  \item \textbf{非线性求根。}固定网格后，\(A\) 随 \(k_1>0\) 连续变化且保持正定，故离散精确解对应的 \(g_h\) 连续。计算函数值时用 CG 求解温度场。二分法在异号区间 \([l_m,r_m]\) 取中点 \(k_1^{(m)}=(l_m+r_m)/2\)，保留异号子区间。割线法由两个初值按下式更新。
   \begin{equation}
-    k_1^{(m+1)} = k_1^{(m)} - g\bigl(k_1^{(m)}\bigr)\,\frac{k_1^{(m)}-k_1^{(m-1)}}{g\bigl(k_1^{(m)}\bigr)-g\bigl(k_1^{(m-1)}\bigr)}.
+    k_1^{(m+1)} = k_1^{(m)} - g_h\bigl(k_1^{(m)}\bigr)\,\frac{k_1^{(m)}-k_1^{(m-1)}}{g_h\bigl(k_1^{(m)}\bigr)-g_h\bigl(k_1^{(m-1)}\bigr)}.
   \end{equation}
 \end{itemize}
 
-表~\ref{tab:course_link} 汇总了上述数值计算环节与《数值分析》课程核心内容的对应关系。
-
-\begin{table}[!htb]
-  \centering
-  \caption{本项目数值环节与《数值分析》课程内容的对应关系}
-  \label{tab:course_link}
-  \footnotesize
-  \begin{tabular}{>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.63\textwidth}}
-    \toprule
-    课程内容 & 在本项目中的作用 \\
-    \midrule
-    偏微分方程热平衡离散 & 用控制容积热平衡法将 \(1/4\) 对称 L 形域导热方程及对流边界离散为 SPD 稀疏系统 \\
-    线性方程组直接法与迭代法 & 实现并对比 GEPP、Jacobi、Gauss--Seidel 与共轭梯度法（CG） \\
-    条件数、谱半径与误差估计 & 用条件数和谱半径分析迭代速度，估计单步改变量与解误差的关系 \\
-    数值积分与数值微分 & 用复化梯形和 Simpson 公式核算内外壁热量平衡，用差分法估算热流密度 \\
-    误差阶验证与外推 & 由解析解检验 \(O(h^2)\) 精度，用 Richardson 外推评估内壁角点温度的离散误差 \\
-    非线性方程求根 & 以二分法和割线法反求使内壁角点温度达到酸露点的临界导热系数 \(k_{1,\max}\) \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
 \subsection{计算实现}
 
-全部数值试验在 Windows 平台的 Python 3.10.6 环境（NumPy 1.26.4、SciPy 1.12.0、Matplotlib 3.10.9）下完成，程序由 4 个 Python 脚本组成（表~\ref{tab:code_arch}）。执行主入口脚本 \texttt{code/run\_all.py} 可完成全部算例计算、数据导出与图 1--6 绘制。
-
-\begin{table}[!htb]
-  \centering
-  \caption{程序文件与功能说明}
-  \label{tab:code_arch}
-  \footnotesize
-  \setlength{\tabcolsep}{4.5pt}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}X}
-    \toprule
-    程序文件 & 主要功能 \\
-    \midrule
-    \texttt{code/solver.py} & 网格划分、控制容积矩阵组装、GEPP/Jacobi/GS/CG 求解器、矩阵谱分析、差分计算梯度与热流、梯形/Simpson 积分、Richardson 外推及二分/割线求根 \\
-    \texttt{code/exp1\_verify.py} & 试验一：几何与控制容积绘图（图 1--2）、光滑算例收敛阶检验、烟囱网格验证、求解器及停止判据对比（图 3--4） \\
-    \texttt{code/exp2\_design.py} & 试验二：一维与二维结果对比、基准工况温度场分析、\(k_1\) 扫描与求根及图 5--6 绘制 \\
-    \texttt{code/run\_all.py} & 依次运行两项试验、生成图 1--6 并导出 \texttt{data/summary.json} \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-以稀疏 CG 为核心的单工况计算流程如下：
-\begin{enumerate}[leftmargin=2em]
-  \item 输入几何尺寸与热物性参数，在四分之一截面上生成网格，建立节点坐标与编号的对应关系；
-  \item 遍历计算域内及边界上的节点，依据相邻半单元等效热导与边界对流边长组装 CSR（压缩稀疏行）格式稀疏矩阵 \(A\) 及右端项 \(\mathbf{b}\)；
-  \item 取零初值 \(\mathbf{T}^{(0)}=\mathbf{0}\) 执行稀疏 CG 迭代，直至无穷范数相对残差满足收敛容差 \(\varepsilon\)；
-  \item 将解向量映射回二维网格，计算特征点温度、温度梯度与边界热流量积分，在参数扫描与求根时，对每个给定的 \(k_1\) 重复上述计算。
-\end{enumerate}
+数值试验在 Windows 下完成，使用 Python 3.10.6、NumPy 1.26.4、SciPy 1.12.0 和 Matplotlib 3.10.9。程序按节点编号组装压缩稀疏行格式的矩阵 \(A\) 和右端向量 \(\mathbf b\)，以零向量为初值进行无预处理 CG 迭代，待残差达标后再将温度映射回网格，提取特征温度并计算梯度和壁面热流。参数扫描和求根时，每改变一次 \(k_1\)，程序都要重新组装并求解方程组。脚本与数据见附录 A。
 
 \subsection{数值试验与结果验证}
 
-\paragraph{光滑算例的收敛阶检验。}首先在单位方板 \([0,1]^2\) 上检验内部节点五点格式的精度。取 Laplace 方程的解析解
+\paragraph{光滑方板的收敛阶。}在单位方板 \([0,1]^2\) 上检验内部五点格式。此处 \(x,y\) 和 \(h=1/n\) 均已无量纲化，温度以 \(\unitC\) 计。取 Laplace 方程的解析解
 \begin{equation}
   T_{\mathrm{ex}}(x,y) = 100 + 400\sin(\pi x)\,\frac{\sinh(\pi y)}{\sinh\pi},
 \end{equation}
-底边与左右两边温度均为 \(100\degC\)，顶边温度由 \(T_{\mathrm{ex}}(x,1)\) 给定。将每条边等分为 \(n\) 段，内部未知节点数为 \(N=(n-1)^2\)。四级网格的误差与收敛阶见表~\ref{tab:benchmark} 及图~\ref{fig:conv_sparsity}。网格步长每减半一次，最大误差与 \(L_2\) 误差均近似缩小至原来的 \(1/4\)，最细网格上的观测收敛阶分别为 \(1.999\) 和 \(2.018\)，与五点中心格式的二阶理论精度一致。
+令底边和两条侧边的温度均为 \(100\degC\)，顶边温度由 \(T_{\mathrm{ex}}(x,1)\) 给定。将每条边等分为 \(n\) 段后，内部共有 \(N=(n-1)^2\) 个未知温度。由表~\ref{tab:benchmark} 和图~\ref{fig:conv_sparsity} 可见，步长每减半一次，两种误差均降至原来的四分之一左右。以 \(n=40\) 和 \(80\) 两级网格为例，所得 \(p_\infty=1.999\)、\(p_{L_2}=2.018\)，均与光滑解的二阶理论精度相符。
 
 \begin{table}[!htb]
   \centering
@@ -383,7 +346,7 @@
   \setlength{\tabcolsep}{16pt}
   \begin{tabular}{ccccccc}
     \toprule
-    \(n\) & \(h\) & \(N\) & \(e_\infty\) (\(\unitC\)) & \(p_\infty\) & \(e_{L_2}\) (\(\unitC\)) & \(p_{L_2}\) \\
+    \(n\) & \(h\) & \(N\) & \(e_\infty/\unitC\) & \(p_\infty\) & \(e_{L_2}/\unitC\) & \(p_{L_2}\) \\
     \midrule
     \(10\) & \(0.1000\) & \(81\)   & \(1.1304\) & --      & \(0.6105\) & -- \\
     \(20\) & \(0.0500\) & \(361\)  & \(0.2846\) & \(1.990\) & \(0.1456\) & \(2.068\) \\
@@ -396,80 +359,82 @@
 \begin{figure}[!htb]
   \centering
   \includegraphics[width=0.60\textwidth]{figures/fig3_convergence_and_sparsity.pdf}
-  \caption{单位方板算例的误差随网格步长的变化（\(p_\infty=1.999\)，\(p_{L_2}=2.018\)）。}
+  \caption{单位方板的最大范数误差与节点均方根误差。横轴从左向右逐级加密，点线表示二阶收敛趋势。}
   \label{fig:conv_sparsity}
 \end{figure}
 
-\paragraph{烟囱算例的网格收敛性与能量守恒。}方板算例未涉及对流边界和内凹角点，需进一步检验烟囱算例的网格收敛性。以 \(h=0.02\,\mathrm{m}\)（\(N=561\)）网格为例考察系数矩阵结构。该矩阵共含非零元 \(\mathrm{nnz}=2681\) 个，非零元占比仅 \(0.85\%\)。矩阵完全对称（\(\|A-A^T\|_\infty=0\)），其中 102 行严格对角占优，恰好对应内外壁对流边界节点。其条件数为 \(\kappa_2(A)=190.25\)，Jacobi 与 Gauss--Seidel 迭代矩阵的谱半径分别为 \(\rho(B_J)=0.98914\) 和 \(\rho(B_{\mathrm{GS}})=0.97841\)，与理论关系 \(\rho(B_{\mathrm{GS}})=\rho(B_J)^2\) 吻合。四级网格的计算结果和用最细三套网格得到的 Richardson 外推值见表~\ref{tab:grid}。
+\paragraph{烟囱网格收敛性与能量守恒。}方板算例没有涉及对流边界和内凹角点，因而还需在烟囱截面上检验离散系统。以 \(h=0.020\,\mathrm m\) 的网格为例，\(N=561\)，矩阵中的 2681 个非零元仅占全部元素的 \(0.85\%\)，且 \(\|A-A^{\mathsf T}\|_\infty=0\)。严格对角占优的 102 行恰好对应全部对流边界节点。此时 \(\kappa_2(A)=190.25\)，两种定常迭代的谱半径分别为 \(\rho(B_{\mathrm J})=0.98914\) 和 \(\rho(B_{\mathrm{GS}})=0.97841\)，符合前述平方关系。表~\ref{tab:grid} 中，步长每减半一次，条件数约增至原来的 4 倍，与 \(h^{-2}\) 的增长趋势相符。
 
 \begin{table}[!htb]
   \centering
-  \caption{烟囱算例的网格收敛性、Richardson 外推与热量平衡（\(\varepsilon=10^{-12}\)）}
+  \caption{烟囱基准工况的网格验证与热量平衡。CG 停止容差为 \(10^{-12}\)。}
   \label{tab:grid}
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{lccccccc}
     \toprule
-    \(h\) (\(\mathrm{m}\)) & \(N\) & \(\kappa_2(A)\) & \(T_{\mathrm{in,mid}}\) (\(\unitC\)) & \(T_{\mathrm{in,cor}}\) (\(\unitC\)) & \(Q_{\mathrm{trap}}\) (\(\mathrm{W/m}\)) & \(\delta Q_{\mathrm{trap}}\) & \(\delta Q_{\mathrm{Simp}}\) \\
+    \(h/\mathrm{m}\) & \(N\) & \(\kappa_2(A)\) & \(T_{\mathrm{in,mid}}/\unitC\) & \(T_{\mathrm{in,cor}}/\unitC\) & \(Q/(\mathrm{W/m})\) & \(\eta_{\mathrm{trap}}\) & \(\eta_{\mathrm{Simp}}\) \\
     \midrule
     \(0.040\)             & \(156\)  & \(48.9\)   & \(150.35\) & \(125.94\) & \(3206.07\) & \(4.26\times 10^{-15}\) & \(5.69\times 10^{-3}\) \\
     \(0.020\)             & \(561\)  & \(190.3\)  & \(150.35\) & \(125.09\) & \(3198.38\) & \(2.92\times 10^{-13}\) & \(1.77\times 10^{-3}\) \\
-    \(0.010\)（工作）     & \(2121\) & \(748.6\)  & \(150.35\) & \(124.75\) & \(3196.18\) & \(1.52\times 10^{-13}\) & \(5.14\times 10^{-4}\) \\
+    \(0.010\)     & \(2121\) & \(748.6\)  & \(150.35\) & \(124.75\) & \(3196.18\) & \(1.52\times 10^{-13}\) & \(5.14\times 10^{-4}\) \\
     \(0.005\)             & \(8241\) & \(2966.2\) & \(150.35\) & \(124.64\) & \(3195.59\) & \(1.93\times 10^{-13}\) & \(1.43\times 10^{-4}\) \\
     \midrule
-    外推值                & --       & --         & --         & \(124.57\) & \(3195.36\) & \multicolumn{2}{c}{\(p_T=1.523,\; p_Q=1.875\)} \\
+    外推值 & -- & -- & -- & \(124.57\) & \(3195.36\) & -- & -- \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-选取 \(h=0.010\,\mathrm{m}\)（\(N=2121\)）的网格作为工作网格。该网格上的内壁角点温度为 \(124.75\degC\)，与最细网格结果和 Richardson 外推值的绝对偏差分别为 \(0.12\degC\) 和 \(0.18\degC\)。单位高度散热量的相对偏差分别为 \(0.019\%\) 和 \(0.026\%\)。上述偏差均由未舍入的数据计算，满足第~3.3 节的精度要求。
+为检验 \(h=0.010\,\mathrm m\)、\(N=2121\) 的工作网格能否满足精度要求，选用 \(20\)、\(10\)、\(5\,\mathrm{mm}\) 三套网格作 Richardson 外推。按未舍入数据计算，工作网格的角点温度与 \(5\,\mathrm{mm}\) 网格结果及外推值分别相差 \(0.12\degC\) 和 \(0.18\degC\)，散热量相对于这两个参照值的偏差分别为 \(0.019\%\) 和 \(0.026\%\)。两项指标均满足第~3.3 节的要求。
 
-四套网格上，对角线对称误差均不超过 \(2.56\times10^{-13}\degC\)，CG 解与 \texttt{spsolve} 参考解的最大温差均小于 \(1.05\times10^{-10}\degC\)。复化梯形公式给出的内外壁热量平衡相对偏差为 \(10^{-15}\)--\(10^{-13}\) 量级，与式~\eqref{eq:discrete_energy_id} 一致。内壁角点处的固体内角为 \(270^\circ\)，附近温度梯度变化较快。角点温度的观测收敛阶为 \(1.523\)，低于光滑方板算例的结果。单位高度散热量是沿壁面积分得到的整体量，其观测收敛阶为 \(1.875\)，更接近二阶。
+四套网格的重算相对残差均不超过 \(9.58\times10^{-13}\)，对角线对称误差不超过 \(2.56\times10^{-13}\degC\)，CG 与参考解的最大温差小于 \(1.05\times10^{-10}\degC\)。梯形求积的热量平衡相对偏差小于 \(2.93\times10^{-13}\)，与式~\eqref{eq:discrete_energy_id} 一致。
 
-\paragraph{线性求解器的性能比较。}在 \(N=561\) 的网格上比较 4 种自编求解器，在 \(N=2121\) 的网格上进一步比较 GEPP、CG 和 \texttt{spsolve}。迭代法统一取 \(\varepsilon=10^{-10}\)，结果见表~\ref{tab:solvers} 和图~\ref{fig:solvers}(a)。在 \(N=561\) 时，Gauss--Seidel 迭代 919 步，约为 Jacobi 迭代步数（1851 步）的一半。由于本文的 Jacobi 程序采用 NumPy 向量化运算，而 Gauss--Seidel 程序在 Python 循环中逐点更新，前者实际耗时较短（\(34.42\,\mathrm{ms}\) 和 \(194.86\,\mathrm{ms}\)）。
+内壁角点的固体内角为 \(270^\circ\)，附近温度梯度变化较快。由较粗三套网格改用较细三套网格时，角点温度的观测阶由 \(1.337\) 变为 \(1.523\)，而沿壁面积分得到的散热量的观测阶由 \(1.810\) 变为 \(1.875\)，更接近 2。两组观测阶仍有差异，故外推偏差只能作为离散误差的估计。
 
-在求解器对比试验中，网格步长由 \(0.02\,\mathrm{m}\) 减半至 \(0.01\,\mathrm{m}\) 时，CG 迭代步数由 92 增至 181。在容差更严格的四级网格验证中（\(\varepsilon=10^{-12}\)），CG 分别迭代 52、102、197 和 395 步。两组试验均呈现步长减半、迭代步数近似翻倍的趋势。
+\paragraph{线性求解器比较。}由表~\ref{tab:solvers} 和图~\ref{fig:solvers}(a) 可见，在相对残差容差同为 \(10^{-10}\)、节点数 \(N=561\) 时，GS 迭代了 919 步，约为 Jacobi 所需 1851 步的一半。耗时却呈现相反的顺序。Jacobi 借助 NumPy 同时更新各节点，耗时 \(31.42\,\mathrm{ms}\)，而 GS 在 Python 循环中逐点更新，耗时 \(165.27\,\mathrm{ms}\)。
 
-在 \(N=2121\) 的性能对比中，CG 耗时 \(3.44\,\mathrm{ms}\)，与 \texttt{spsolve} 的 \(2.96\,\mathrm{ms}\) 接近，两者的最大温差为 \(4.33\times10^{-9}\degC\)。本次稠密 GEPP 的耗时约为稀疏 CG 的 2800 倍。表中耗时均为单次计时，受存储方式、程序实现和运行环境影响。
+在求解器对比试验中，步长由 \(20\,\mathrm{mm}\) 减至 \(10\,\mathrm{mm}\) 时，CG 迭代步数由 92 增至 181。将容差收紧至 \(\varepsilon=10^{-12}\) 后，四级网格验证中从粗到细的迭代步数依次为 52、102、197 和 395。尽管容差不同，两组试验中步长每减半一次，迭代步数都近似翻倍。
 
-\begin{table}[p]
+当 \(N=2121\) 时，CG 与 \texttt{spsolve} 分别耗时 \(3.85\,\mathrm{ms}\) 和 \(2.75\,\mathrm{ms}\)，最大温差为 \(4.33\times10^{-9}\degC\)。稠密 GEPP 的耗时约为 CG 的 2716 倍。以上均为单次求解计时，不含网格建模和方程组装，受存储方式、程序实现与系统负载影响。
+
+\begin{table}[!htbp]
   \centering
-  \caption{两种网格规模下的求解器性能（迭代法取 \(\varepsilon=10^{-10}\)，直接法不计迭代步数）}
+  \caption{两种网格下的单次求解结果。迭代容差为 \(10^{-10}\)，横线表示不适用或未记录。}
   \label{tab:solvers}
   \footnotesize
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{lccccc}
     \toprule
-    规模与方法 & 迭代步数 & 耗时 (\(\mathrm{ms}\)) & 相对残差 & 与参考解的最大温差 (\(\unitC\)) & \(T_{\mathrm{in,cor}}\) (\(\unitC\)) \\
+    规模与方法 & 步数 & 耗时/\(\mathrm{ms}\) & 相对残差 & 与参考解的最大温差/\(\unitC\) & \(T_{\mathrm{in,cor}}/\unitC\) \\
     \midrule
-    \multicolumn{6}{l}{\textbf{\(N=561\)（\(h=0.02\,\mathrm{m}\)）}} \\
-    GEPP          & --       & \(157.02\)   & \(3.68\times 10^{-15}\) & \(4.26\times 10^{-13}\) & \(125.0901528\) \\
-    Jacobi        & \(1851\) & \(34.42\)    & \(9.86\times 10^{-11}\) & \(1.76\times 10^{-7}\)  & \(125.0901527\) \\
-    Gauss--Seidel & \(919\)  & \(194.86\)   & \(9.79\times 10^{-11}\) & \(1.71\times 10^{-7}\)  & \(125.0901527\) \\
-    CG（本文选用） & \(92\)   & \(1.21\)     & \(5.99\times 10^{-11}\) & \(4.78\times 10^{-9}\)  & \(125.0901528\) \\
-    SciPy spsolve & --       & \(1.20\)     & \(4.47\times 10^{-15}\) & \(0\)                   & \(125.0901528\) \\
+    \multicolumn{6}{l}{\textbf{\(N=561\)\quad \(h=0.02\,\mathrm{m}\)}} \\
+    GEPP          & --       & \(148.38\)   & \(3.68\times 10^{-15}\) & \(4.26\times 10^{-13}\) & \(125.0901528\) \\
+    Jacobi        & \(1851\) & \(31.42\)    & \(9.86\times 10^{-11}\) & \(1.76\times 10^{-7}\)  & \(125.0901527\) \\
+    Gauss--Seidel & \(919\)  & \(165.27\)   & \(9.79\times 10^{-11}\) & \(1.71\times 10^{-7}\)  & \(125.0901527\) \\
+    CG & \(92\)   & \(1.07\)     & \(5.99\times 10^{-11}\) & \(4.78\times 10^{-9}\)  & \(125.0901528\) \\
+    SciPy spsolve & --       & \(1.01\)     & \(4.47\times 10^{-15}\) & \(0\)                   & \(125.0901528\) \\
     \midrule
-    \multicolumn{6}{l}{\textbf{\(N=2121\)（\(h=0.01\,\mathrm{m}\)）}} \\
-    GEPP          & --       & \(9801.45\) & \(1.37\times 10^{-14}\) & \(2.13\times 10^{-12}\) & -- \\
-    CG（本文选用） & \(181\)  & \(3.44\)     & \(6.90\times 10^{-11}\) & \(4.33\times 10^{-9}\)  & -- \\
-    SciPy spsolve & --       & \(2.96\)     & \(7.37\times 10^{-15}\) & \(0\)                   & -- \\
+    \multicolumn{6}{l}{\textbf{\(N=2121\)\quad \(h=0.01\,\mathrm{m}\)}} \\
+    GEPP          & --       & \(10454.18\) & \(1.37\times 10^{-14}\) & \(2.13\times 10^{-12}\) & -- \\
+    CG & \(181\)  & \(3.85\)     & \(6.90\times 10^{-11}\) & \(4.33\times 10^{-9}\)  & -- \\
+    SciPy spsolve & --       & \(2.75\)     & \(7.37\times 10^{-15}\) & \(0\)                   & -- \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\paragraph{停止判据对代数误差的影响。}在 \(N=561\) 的网格上，以 \texttt{spsolve} 参考解近似代替 \(\mathbf{T}^\ast\) 来估计代数误差（表~\ref{tab:false_conv} 和图~\ref{fig:solvers}(b)）。Jacobi 迭代采用相邻迭代差判据时，三组试验的最大温度误差均约为容差的 91 倍，与式~\eqref{eq:false_conv} 的估计相符。例如，单步改变量小于 \(10^{-4}\degC\) 时，最大温度误差仍为 \(9.07\times10^{-3}\degC\)。
+\paragraph{停止判据的影响。}在 \(N=561\) 的网格上，用 \(E_\infty=\|\mathbf T-\mathbf T_{\mathrm{ref}}\|_\infty\) 估计最大代数误差，内壁角点的绝对温差记为 \(E_{\mathrm{cor}}\)。表~\ref{tab:false_conv} 和图~\ref{fig:solvers}(b) 显示，Jacobi 的相邻迭代差低于 \(10^{-4}\degC\) 时，\(E_\infty\) 仍为 \(9.07\times10^{-3}\degC\)。三组试验的 \(E_\infty\) 均约为步差容差的 91 倍，与式~\eqref{eq:false_conv} 的估计相符。
 
-相邻迭代差具有温度量纲，相对残差则是无量纲量。给两种判据设置相同数值的容差，所得温度精度可能相差很大。例如，Jacobi 迭代的相对残差刚低于 \(10^{-4}\) 时，最大温度误差仍为 \(0.178\degC\)。将相对残差容差收紧至 \(10^{-10}\) 后，Jacobi 和 CG 的最大温度误差分别降至 \(1.76\times10^{-7}\degC\) 和 \(4.78\times10^{-9}\degC\)，均远小于网格加密引起的角点温度变化。
+步差容差以摄氏度计，而相对残差容差无量纲，因而即使两者取相同的数值，所得温度精度也可能相差很大。例如，Jacobi 的相对残差首次低于 \(10^{-4}\) 时，\(E_\infty=0.178\degC\)。将容差收紧至 \(10^{-10}\) 后，Jacobi 和 CG 的 \(E_\infty\) 分别降至 \(1.76\times10^{-7}\degC\) 和 \(4.78\times10^{-9}\degC\)，远小于网格加密引起的温度变化。单点误差却未必同步减小。当 CG 容差由 \(10^{-6}\) 收紧至 \(10^{-8}\) 时，\(E_{\mathrm{cor}}\) 反而由 \(1.70\times10^{-7}\degC\) 增至 \(2.22\times10^{-7}\degC\)。
 
-\begin{table}[p]
+\begin{table}[!htbp]
   \centering
-  \caption{停止判据与容差对代数误差的影响（\(N=561\)，误差以稀疏直接解为参照）}
+  \caption{\(N=561\) 时停止判据对温度误差估计的影响。步差容差单位为 \(\unitC\)，相对残差容差无量纲。}
   \label{tab:false_conv}
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{lccccc}
     \toprule
-    求解器与判据 & 容差 \(\varepsilon\) & 迭代步数 & \(\|\mathbf{T}-\mathbf{T}^\ast\|_\infty\) (\(\unitC\)) & \(|T_{\mathrm{in,cor}}-T_{\mathrm{in,cor}}^\ast|\) (\(\unitC\)) & 相对残差 \\
+    求解器与判据 & 容差数值 & 步数 & \(E_\infty/\unitC\) & \(E_{\mathrm{cor}}/\unitC\) & 相对残差 \\
     \midrule
     Jacobi（相邻迭代差）     & \(10^{-4}\)  & \(856\)  & \(9.07\times 10^{-3}\) & \(5.35\times 10^{-3}\) & \(5.11\times 10^{-6}\) \\
     Jacobi（相邻迭代差）     & \(10^{-6}\)  & \(1278\) & \(9.14\times 10^{-5}\) & \(5.38\times 10^{-5}\) & \(5.16\times 10^{-8}\) \\
@@ -479,46 +444,46 @@
     CG（相对残差）           & \(10^{-4}\)  & \(54\)   & \(1.14\times 10^{-2}\) & \(2.19\times 10^{-3}\) & \(8.09\times 10^{-5}\) \\
     CG（相对残差）           & \(10^{-6}\)  & \(69\)   & \(1.03\times 10^{-4}\) & \(1.70\times 10^{-7}\) & \(7.25\times 10^{-7}\) \\
     CG（相对残差）           & \(10^{-8}\)  & \(81\)   & \(5.89\times 10^{-7}\) & \(2.22\times 10^{-7}\) & \(8.61\times 10^{-9}\) \\
-    CG（相对残差，选用）     & \(10^{-10}\) & \(92\)   & \(4.78\times 10^{-9}\) & \(3.50\times 10^{-9}\) & \(5.99\times 10^{-11}\) \\
+    CG（相对残差）     & \(10^{-10}\) & \(92\)   & \(4.78\times 10^{-9}\) & \(3.50\times 10^{-9}\) & \(5.99\times 10^{-11}\) \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\begin{figure}[p]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/fig4_solvers_comparison.pdf}
-  \caption{\(N=561\) 时的迭代结果。(a) 各迭代法的相对残差随迭代步数的变化。(b) 不同停止判据下的最大温度误差，图中虚线用于比较误差与容差的数值大小。}
+  \caption{\(N=561\) 时的迭代结果。图 (a) 为相对残差历程，CG 曲线采用递推残差。图 (b) 为各容差下与参考解的最大温差，标记表示实算数据，点线仅表示横纵坐标数值相等。}
   \label{fig:solvers}
 \end{figure}
 
-\clearpage
+\FloatBarrier
 \subsection{计算结果及其物理意义}
 
-上述验证表明，工作网格上的角点温度和散热量均满足预定精度要求。下文采用该网格和稀疏 CG 法，在相对残差容差为 \(10^{-11}\) 的条件下分析内壁结露风险。
+根据第~3.3 节的精度要求和上述网格验证结果，本文选用 \(10\,\mathrm{mm}\) 工作网格分析基准工况下的内壁结露风险。取 \(\varepsilon=10^{-11}\) 时，基准工况下的 CG 迭代在第 187 步停止，重算相对残差为 \(9.39\times10^{-12}\)。
 
-\paragraph{基准工况与一维估算的比较。}图~\ref{fig:baseline}(a) 给出 \(k_1=1.40\,\mathrm{W/(m\cdot K)}\) 时的全截面等温线。在直边中段，热量主要沿壁面法向传递。二维模型给出的内壁中点温度为 \(150.35\degC\)，与一维估算值 \(150.70\degC\) 接近（表~\ref{tab:base_1d_2d}）。
+\paragraph{基准工况与一维估算。}当 \(k_1=1.40\,\mathrm{W/(m\cdot K)}\) 时，图~\ref{fig:baseline}(a) 中直边中段的等温线近似平行于壁面，说明这一带的热流主要沿壁面法向传递。这也解释了表~\ref{tab:base_1d_2d} 中内壁直边中点温度 \(150.35\degC\) 为何与一维估算值 \(150.70\degC\) 接近。
 
-在角部，热流从内壁向外壁两侧扩散。内壁温度从直边中点向角点逐渐降低，在角点降至 \(124.75\degC\)，比一维估算值低 \(25.95\degC\)，比酸露点低 \(10.25\degC\)。因此，仅按一维估算校核会漏判角部的结露风险。二维计算得到的单位高度散热量为 \(3196.18\,\mathrm{W/m}\)，比按内壁周长折算的一维结果高 \(13.65\%\)。
+越靠近角点，热流向两侧外壁扩散的特征越明显，内壁温度也随之降低。角点温度仅为 \(124.75\degC\)，比一维估算值低 \(25.95\degC\)，比酸露点低 \(10.25\degC\)。仅按一维模型校核就会漏判这部分风险。角部传热也影响整体散热，二维计算得到的单位高度散热量为 \(3196.18\,\mathrm{W/m}\)，比按内壁周长折算的一维结果高 \(13.65\%\)。
 
-沿图~\ref{fig:baseline}(b) 所示的内壁半边 \(x=a,\ 0\le y\le a\)，对相邻节点温度作线性插值，得到壁温为 \(135\degC\) 时的坐标 \(y\approx0.37754\,\mathrm{m}\)。由对称性，每个内壁角点两侧各有约 \(22.46\,\mathrm{mm}\) 的壁面低于酸露点。四个角点共对应 8 段，合计约 \(179.68\,\mathrm{mm}\)，占内壁总周长 \(3.20\,\mathrm{m}\) 的 \(5.62\%\)。
+为确定低温壁段的范围，沿图~\ref{fig:baseline}(b) 中 \(x=a\) 的内壁半边，从直边中点向角点查找温度跨过酸露点的位置。在 \(y=0.37\,\mathrm m\) 与 \(0.38\,\mathrm m\) 两节点之间线性插值，得 \(T=135\degC\) 处的坐标 \(y_{\mathrm{dew}}\approx0.37754\,\mathrm m\)。由此可知，每个角点两侧各有约 \(22.46\,\mathrm{mm}\) 的壁段低于酸露点。按未舍入坐标计算，八段总长 \(8(a-y_{\mathrm{dew}})\) 约为 \(179.68\,\mathrm{mm}\)，占内壁周长 \(8a\) 的 \(5.62\%\)。
 
-图~\ref{fig:baseline}(c) 显示，工作网格上的温度梯度幅值在内壁角点附近达到最大值。以 \((0.40,\,0.39)\,\mathrm{m}\) 处的节点为例，\(|\nabla T|=1121.6\,\mathrm{K/m}\)，对应的热流密度幅值为 \(1570.3\,\mathrm{W/m^2}\)。
+图~\ref{fig:baseline}(c) 显示，工作网格上的温度梯度幅值在内壁角点附近达到最大。以节点 \((0.40,0.39)\,\mathrm m\) 为例，梯度幅值为 \(1121.6\,\mathrm{K/m}\)，相应的导热热流密度幅值为 \(1570.3\,\mathrm{W/m^2}\)，其中既包含法向分量的贡献，也包含切向分量的贡献。
 
 \begin{table}[!htb]
   \centering
-  \caption{基准单层烟囱（\(k_1=1.40\,\mathrm{W/(m\cdot K)}\)）一维平壁估算与二维数值结果对比}
+  \caption{基准工况的平壁估算与二维结果。平壁模型对同一侧各位置给出相同壁温，二维工作网格有 2121 个节点。}
   \label{tab:base_1d_2d}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
   \begin{tabularx}{\textwidth}{lcc>{\raggedright\arraybackslash}X}
     \toprule
-    物理指标 & 一维平壁估算 & 二维数值解（\(N=2121\)） & 结果比较 \\
+    物理指标 & 一维平壁估算 & 二维数值解 & 结果比较 \\
     \midrule
-    内壁直边中点温度 \(T_{\mathrm{in,mid}}\) (\(\unitC\)) & \(150.70\) & \(150.35\) & 直边中段接近一维传热 \\
-    内壁角点温度 \(T_{\mathrm{in,cor}}\) (\(\unitC\)) & \(150.70\) & \(124.75\) & 二维结果比酸露点低 \(10.25\degC\) \\
-    外壁直边中点温度 \(T_{\mathrm{out,mid}}\) (\(\unitC\)) & \(25.15\)  & \(24.74\)  & 二维结果低 \(0.41\degC\) \\
-    外壁角点温度 \(T_{\mathrm{out,cor}}\) (\(\unitC\)) & \(25.15\)  & \(-4.37\)  & 角点两侧均向室外散热 \\
-    单位高度总散热量 \(Q\) (\(\mathrm{W/m}\))              & \(2812.33\) & \(3196.18\) & 二维结果高出 \(13.65\%\) \\
+    内壁直边中点温度 \(T_{\mathrm{in,mid}}/\unitC\) & \(150.70\) & \(150.35\) & 直边中段接近一维传热 \\
+    内壁角点温度 \(T_{\mathrm{in,cor}}/\unitC\) & \(150.70\) & \(124.75\) & 二维结果比酸露点低 \(10.25\degC\) \\
+    外壁直边中点温度 \(T_{\mathrm{out,mid}}/\unitC\) & \(25.15\)  & \(24.74\)  & 二维结果低 \(0.41\degC\) \\
+    外壁角点温度 \(T_{\mathrm{out,cor}}/\unitC\) & \(25.15\)  & \(-4.37\)  & 角点两侧均向室外散热 \\
+    单位高度总散热量 \(Q/(\mathrm{W/m})\)              & \(2812.33\) & \(3196.18\) & 二维结果高出 \(13.65\%\) \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -526,62 +491,79 @@
 \begin{figure}[!htb]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig5_baseline_field.pdf}
-  \caption{基准单层烟囱（\(k_1=1.40\,\mathrm{W/(m\cdot K)}\)，\(h=0.01\,\mathrm{m}\)）计算结果：(a) 全截面等温线（单位：\(\unitC\)，虚线为 \(135\degC\) 等温线，空心圆标出内壁角点）；(b) 内壁沿程温度分布与一维估算对比（\(y=0\) 为中点，\(y=0.40\,\mathrm{m}\) 为角点，斜线区为结露风险区）；(c) \(1/4\) 域温度梯度幅值 \(|\nabla T|\) 等值线（单位：\(\mathrm{K/m}\)，星号为最大值位置）。}
+  \caption{基准工况下 \(10\,\mathrm{mm}\) 网格的温度场与梯度。图 (a) 为全截面等温线，温度单位为 \(\unitC\)，虚线标出 \(135\degC\) 等温线，空心圆标出第一象限的内壁角点。图 (b) 为从内壁直边中点至角点的温度分布，斜线标出低于酸露点的壁段。图 (c) 为四分之一截面的梯度幅值，单位为 \(\mathrm{K/m}\)，星号标出一个峰值节点。}
   \label{fig:baseline}
 \end{figure}
 
 \FloatBarrier
-\paragraph{耐火砖导热系数对结露风险的影响。}为确定在壁厚不变时能否通过改变材料导热系数降低结露风险，保持几何尺寸、内外流体温度及对流换热系数不变，在 \(0.60\)--\(2.00\,\mathrm{W/(m\cdot K)}\) 范围内等间距选取 15 个 \(k_1\) 值。逐一检查各组内壁节点，最低温度均出现在角点。图~\ref{fig:k1_root}(a) 显示，随着 \(k_1\) 增大，砖壁导热热阻减小，单位高度散热量由 \(1697.65\,\mathrm{W/m}\) 增至 \(3994.55\,\mathrm{W/m}\)，内壁角点温度则由 \(143.99\degC\) 单调降至 \(116.01\degC\)。
+\paragraph{导热系数扫描。}为考察改变砖材能否降低角部结露风险，保持几何尺寸、流体温度及换热系数不变，在 \(0.60\) 至 \(2.00\,\mathrm{W/(m\cdot K)}\) 间等距选取 15 个 \(k_1\) 值。利用对称性，逐一检查 \(x=a\)、\(0\le y\le a\) 上的内壁节点，发现 15 组计算的内壁最低温度均出现在角点。如图~\ref{fig:k1_root}(a) 所示，随着 \(k_1\) 增大，砖壁导热热阻减小，单位高度散热量由 \(1697.65\,\mathrm{W/m}\) 增至 \(3994.55\,\mathrm{W/m}\)，内壁角点温度则由 \(143.99\degC\) 逐点降至 \(116.01\degC\)。
 
-\paragraph{临界导热系数的确定。}扫描结果表明，内壁角点温度在上述范围内跨过了 \(135\degC\)。为确定对应的 \(k_1\)，分别用二分法和割线法求解 \(g(k_1)=0\)，残差变化见图~\ref{fig:k1_root}(b)。
+\paragraph{临界导热系数。}当 \(k_1\) 分别为 \(0.90\) 和 \(1.00\,\mathrm{W/(m\cdot K)}\) 时，内壁角点温度分别为 \(135.23\degC\) 和 \(132.80\degC\)，恰好分居酸露点两侧。为确定其间的临界值，分别用二分法和割线法求解 \(g_h(k_1)=0\)，残差历程见图~\ref{fig:k1_root}(b)。
 
-二分法的初始区间为 \([0.60,\,1.40]\,\mathrm{W/(m\cdot K)}\)。第 20 步时，区间半宽小于 \(10^{-6}\,\mathrm{W/(m\cdot K)}\)，程序据此停止，得到 \(k_1\approx0.9092415\,\mathrm{W/(m\cdot K)}\)。此时 \(|g|=4.42\times10^{-6}\degC\)，尚未达到第~3.3 节规定的温度残差要求。
+二分法从 \([0.60,1.40]\,\mathrm{W/(m\cdot K)}\) 出发，当 \(|g_h|<10^{-7}\degC\) 或区间半宽小于 \(10^{-6}\,\mathrm{W/(m\cdot K)}\) 时停止。第 20 步的区间半宽已减至 \(0.80/2^{20}\approx7.63\times10^{-7}\,\mathrm{W/(m\cdot K)}\)，此时中点为 \(k_1\approx0.9092415\,\mathrm{W/(m\cdot K)}\)。由于对应的温度残差 \(|g_h|=4.42\times10^{-6}\degC\) 仍未达标，本文仅用这一结果定位临界值。
 
-割线法从 \(0.80\) 和 \(1.00\,\mathrm{W/(m\cdot K)}\) 出发，经过 4 次迭代，温度残差降至 \(5.06\times10^{-10}\degC\)，满足精度要求，对应的单位高度散热量为 \(2353.65\,\mathrm{W/m}\)。两种方法在工作网格上得到的临界值均约为 \(0.9092\,\mathrm{W/(m\cdot K)}\)。
+割线法以 \(0.80\) 和 \(1.00\,\mathrm{W/(m\cdot K)}\) 为初值，将温度残差要求收紧至 \(|g_h|<10^{-8}\degC\)，经 4 次更新得到 \(k_{1,\max}\approx0.90924131\,\mathrm{W/(m\cdot K)}\)。按未舍入根计算，温度残差为 \(5.06\times10^{-10}\degC\)，满足第~3.3 节的要求，相应的单位高度散热量为 \(2353.65\,\mathrm{W/m}\)。两种方法在工作网格上的结果保留四位小数后均为 \(0.9092\,\mathrm{W/(m\cdot K)}\)。
 
 \begin{figure}[!htb]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/fig6_param_sweep_and_root_layout.pdf}
-  \caption{工作网格上，(a) 内壁角点温度和单位高度散热量随 \(k_1\) 的变化。(b) 二分法与割线法的温度残差，水平点线表示割线法的残差容差 \(10^{-8}\degC\)。}
+  \caption{工作网格的参数扫描与求根。图 (a) 左轴为内壁角点温度，右轴为单位高度散热量，斜线标出角点低于酸露点的范围。图 (b) 为温度残差，割线法第 0 步对应第二个初值，水平点线为割线法容差 \(10^{-8}\degC\)。}
   \label{fig:k1_root}
 \end{figure}
 
 \FloatBarrier
 \subsection{模型误差与数值误差分析}
 
-\paragraph{数值误差。}为判断上述结果的可信程度，分别考察以下三类误差。
+\paragraph{数值误差。}两种方法在同一网格上得到相近的根，但网格加密后，基准工况和临界工况的风险判断是否同样稳定，仍需分别检验。
 \begin{itemize}[leftmargin=2em,topsep=2pt,itemsep=2pt]
-  \item \textbf{空间离散误差。}工作网格上内壁角点温度的估计误差为 \(0.18\degC\)，远小于该点与酸露点的温差 \(10.25\degC\)。预计网格加密不会改变基准工况的风险判断。
-  \item \textbf{临界值的网格误差。}割线法的残差仅反映当前网格上的求根精度。将步长由 \(10\,\mathrm{mm}\) 依次减半至 \(5\)、\(2.5\)、\(1.25\,\mathrm{mm}\)，重新求得的临界导热系数分别为 \(0.9016\)、\(0.8991\)、\(0.8983\,\mathrm{W/(m\cdot K)}\)。在最细网格上代入工作网格的临界值 \(0.9092\,\mathrm{W/(m\cdot K)}\)，角点温度仅为 \(134.73\degC\)，已低于酸露点。
+  \item \textbf{基准工况的空间离散误差。}工作网格的角点温度与外推值相差 \(0.18\degC\)，远小于该点低于酸露点的温差 \(10.25\degC\)。另用稀疏直接法复核，将步长从 \(10\,\mathrm{mm}\) 减至 \(1.25\,\mathrm{mm}\) 后，按同一线性插值法得到的风险区占比由 \(5.62\%\) 变为 \(5.58\%\)。两级网格的风险判断一致。
+  \item \textbf{临界值的网格敏感性。}临界工况下，较小的温度偏差也可能改变判断。由表~\ref{tab:roots} 可见，将工作网格的根取为四位小数 \(0.9092\,\mathrm{W/(m\cdot K)}\)，再代入 \(1.25\,\mathrm{mm}\) 网格求解，所得角点温度仅为 \(134.73\degC\)，已低于酸露点。
   \item \textbf{积分与微分误差。}复化梯形公式满足离散热量平衡，但散热量的精度仍需通过网格加密检验。复化 Simpson 公式采用不同的权重，工作网格上的热量平衡相对偏差约为 \(0.051\%\)，且随网格加密而减小。角点附近的梯度峰值对步长较敏感，本文仅报告工作网格上的节点最大值。
 \end{itemize}
 
-\paragraph{模型误差。}实际烟囱的传热还受材料导热系数随温度的变化、烟气辐射、积灰和风向影响，酸露点也随烟气成分而变化。本文未量化这些因素的影响，所得临界值仅适用于给定的模型和工况。
+\begin{table}[!htb]
+  \centering
+  \caption{临界导热系数的网格复核。末列固定 \(k_1=0.9092\,\mathrm{W/(m\cdot K)}\)，其余工况不变。}
+  \label{tab:roots}
+  \small
+  \begin{tabular}{r r c c}
+  \toprule
+  \(h/\mathrm{mm}\) & \(N\) & \(k_{1,\max}(h)/[\mathrm{W/(m\cdot K)}]\) & 回代角点温度/\(\unitC\) \\
+  \midrule
+  10 & 2121 & 0.9092 & 135.0010 \\
+  5 & 8241 & 0.9016 & 134.8112 \\
+  2.5 & 32481 & 0.8991 & 134.7478 \\
+  1.25 & 128961 & 0.8983 & 134.7283 \\
+  \bottomrule
+  \end{tabular}
+\end{table}
+\FloatBarrier
+\paragraph{模型与输入的不确定性。}实际运行中，材料导热系数随温度的变化、烟气辐射、积灰以及风向引起的外壁换热差异都会影响壁温，而烟气成分的变化还会改变酸露点。本文未量化这些影响，所得临界值仅适用于表~\ref{tab:params} 所列边界条件和给定壁厚。
 
 \section{模型与算法的评价及改进}
 
-\paragraph{模型的适用范围。}四分之一截面模型适用于几何和换热条件均对称的情形。若迎风面和背风面换热不同，应按实际对称性重新选取计算域。若考虑变物性，可求解 \(\nabla\cdot[k_1(T)\nabla T]=0\)，迭代更新材料参数。烟气辐射和积灰的影响可通过修正内壁热平衡方程引入。
+\paragraph{模型的适用范围。}四分之一截面的简化依赖于几何和换热条件的对称性，因此，当迎风面和背风面的换热条件不同时，应根据实际保留的对称性重新选取计算域。材料物性和壁面换热则需分别处理。考虑导热系数随温度变化时，可求解 \(\nabla\cdot[k_1(T)\nabla T]=0\) 并迭代更新材料参数，而烟气辐射和积灰的影响可在内壁热平衡方程中计入。
 
-\paragraph{算法的适用范围。}在工作网格上，无预处理 CG 法与稀疏直接法均可在毫秒量级内完成求解，适合反复求解温度场。可在内壁角点附近局部加密网格，减少重复求根的计算量。若扩展至三维模型，可进一步比较不完全 Cholesky 预条件共轭梯度法与代数多重网格法的计算成本。
+\paragraph{算法的适用范围。}在工作网格上，无预处理 CG 和稀疏直接法的单次求解耗时均为毫秒量级。考虑到每次求根都要反复求解温度场，而角点温度对网格步长较敏感，可尝试仅在内壁角点附近加密网格，再与均匀细网格比较临界值和计算成本。对于三维问题，还可比较不完全 Cholesky 预条件共轭梯度法与代数多重网格法。
 
-\section{结论}
+\clearpage\section{结论}
 
 \begin{enumerate}[leftmargin=2em]
-  \item \textbf{一维估算会漏判角部结露风险。}基准工况下，一维模型估算的内壁温度为 \(150.70\degC\)，与二维模型的直边中点温度 \(150.35\degC\) 接近。内壁角点温度仅为 \(124.75\degC\)，比设定的酸露点低 \(10.25\degC\)。结露风险区占内壁总周长的 \(5.62\%\)，单位高度散热量为 \(3196.18\,\mathrm{W/m}\)，比一维估算高 \(13.65\%\)。
-  \item \textbf{工作网格满足基准工况的精度要求。}光滑算例的最大范数误差收敛阶为 \(1.999\)，烟囱内壁角点温度的观测收敛阶为 \(1.523\)。工作网格上的角点温度和散热量与外推值分别相差 \(0.18\degC\) 和 \(0.026\%\)。在求解器对比试验中，CG 迭代 181 步达到 \(10^{-10}\) 的相对残差要求，耗时 \(3.44\,\mathrm{ms}\)，与稀疏直接法耗时接近。
-  \item \textbf{降低导热系数可提高内壁角点温度。}在给定工况下，步长为 \(1.25\,\mathrm{mm}\) 时，角点温度达到 \(135\degC\) 的临界导热系数约为 \(0.8983\,\mathrm{W/(m\cdot K)}\)。工作网格给出的临界值偏高约 \(1.22\%\)，临界工况需单独检验网格误差。
+  \item 基准工况下，一维平壁估温高于酸露点 \(15.70\degC\)，而二维计算的内壁角点温度却低于酸露点 \(10.25\degC\)，可见仅按一维模型校核会漏判角部风险。工作网格上，风险区占内壁周长的 \(5.62\%\)，单位高度散热量比按内壁周长折算的一维结果高 \(13.65\%\)。
+  \item \(10\,\mathrm{mm}\) 工作网格的内壁角点温度和散热量与外推值分别相差 \(0.18\degC\) 和 \(0.026\%\)，均满足基准工况的精度要求。在这一规模下，CG 与稀疏直接法均适合反复求解温度场。采用迭代法时，不能将单步改变量直接视为温度误差。
+  \item 在给定壁厚和换热条件下，降低导热系数可提高内壁角点温度，但临界值仍随网格加密而变化。以 \(1.25\,\mathrm{mm}\) 网格得到的临界值 \(0.8983\,\mathrm{W/(m\cdot K)}\) 为参照，工作网格的结果偏高约 \(1.22\%\)。选材时，还需按实际酸露点和最不利换热条件复核壁温，另行确定安全裕量。
 \end{enumerate}
 
 {\small\setlength{\bibsep}{2pt}
 
 \begin{thebibliography}{10}
-  \bibitem{gb50051} 中华人民共和国住房和城乡建设部. 烟囱工程技术标准: GB/T 50051--2021 [S]. 北京: 中国计划出版社, 2021.
-  \bibitem{yang2006} 陶文铨. 传热学（第 5 版）[M]. 北京: 高等教育出版社, 2019.
-  \bibitem{incropera2011} Bergman T L, Lavine A S, Incropera F P, DeWitt D P. Fundamentals of Heat and Mass Transfer (7th ed.) [M]. Hoboken: John Wiley \& Sons, 2011.
-  \bibitem{gb50264} 中华人民共和国住房和城乡建设部. 工业设备及管道绝热工程设计规范: GB 50264--2013 [S]. 北京: 中国计划出版社, 2013.
-  \bibitem{patankar1980} Patankar S V. Numerical Heat Transfer and Fluid Flow [M]. Washington: Hemisphere Publishing Corporation, 1980.
-  \bibitem{li2008} 孙志忠, 袁慰平, 闻震初编. 数值分析（第 4 版）[M]. 南京: 东南大学出版社, 2023.
-  \bibitem{saad2003} Saad Y. Iterative Methods for Sparse Linear Systems (2nd ed.) [M]. Philadelphia: SIAM, 2003.
+  \bibitem{gb50051} 中国冶金建设协会. 烟囱工程技术标准: \mbox{GB/T 50051—2021[S]}. 北京: 中国计划出版社, 2021.
+  \bibitem{tao2019} 陶文铨. 传热学[M]. 5版. 北京: 高等教育出版社, 2019.
+  \bibitem{bergman2011} BERGMAN T L, LAVINE A S, INCROPERA F P, et al. Fundamentals of heat and mass transfer[M]. 7th ed. Hoboken: John Wiley \& Sons, 2011.
+  \bibitem{gb50264} 中国工程建设标准化协会化工分会. 工业设备及管道绝热工程设计规范: \mbox{GB 50264—2013[S]}. 北京: 中国计划出版社, 2013.
+  \bibitem{patankar1980} PATANKAR S V. Numerical heat transfer and fluid flow[M]. Washington: Hemisphere Publishing Corporation, 1980.
+  \bibitem{sun2022} 孙志忠, 袁慰平, 闻震初. 数值分析[M]. 4版. 南京: 东南大学出版社, 2022.
+  \bibitem{saad2003} SAAD Y. Iterative methods for sparse linear systems[M]. 2nd ed. Philadelphia: Society for Industrial and Applied Mathematics, 2003.
 \end{thebibliography}}
 
 \clearpage
@@ -589,9 +571,9 @@
 \section*{附录 A \quad 程序与数据说明}\markboth{附录 A\quad 程序与数据说明}{附录 A\quad 程序与数据说明}
 
 {\small
-\subsection*{1、程序文件与数据清单}
+\subsection*{A.1　程序与数据清单}
 
-以下路径均相对于“程序及数据文件”目录。运行 \texttt{code/run\_all.py} 后，程序将在 \texttt{report/figures/} 目录输出图 1--6，在 \texttt{data/} 目录保存 9 个结果文件。各脚本的功能见表~\ref{tab:code_arch}，数据文件清单见表~\ref{tab:data_files}。
+以下路径均相对于程序及数据文件目录。脚本 \texttt{code/solver.py} 负责装配、求解与后处理，\texttt{code/exp1\_verify.py} 负责网格和求解器验证，\texttt{code/exp2\_design.py} 负责风险分析与求根。\texttt{code/run\_all.py} 依次执行两项试验，生成图~\ref{fig:geometry} 至图~\ref{fig:k1_root} 及表~\ref{tab:data_files} 所列的 9 个数据文件。
 
 \begin{table}[H]
   \centering
@@ -614,21 +596,21 @@
   \end{tabularx}
 \end{table}
 
-\subsection*{2、运行环境与复现步骤}
+\subsection*{A.2　运行环境与复现步骤}
 
-在 Windows 下使用 Python 3.10.6，依赖库版本见 \texttt{code/requirements.txt}。按以下步骤可重新计算并编译报告，运行耗时会随硬件配置和系统负载变化。
+使用 Windows 和 Python 3.10.6。依赖版本见 \texttt{code/requirements.txt}。单次耗时随硬件和系统负载变化。
 
 \begin{enumerate}[leftmargin=2em,itemsep=2pt,parsep=1pt]
-  \item 在“程序及数据文件”目录下创建虚拟环境并安装依赖库：
+  \item 在程序及数据文件目录下创建虚拟环境并安装依赖。
   \par\noindent{\ttfamily\footnotesize
   py -3.10 -m venv .venv \\
   .\textbackslash .venv\textbackslash Scripts\textbackslash python.exe -m pip install -r code\textbackslash requirements.txt
   }
-  \item 运行主脚本，生成数据和插图。
+  \item 将复算数据和插图写入独立目录，保留原始记录。
   \par\noindent{\ttfamily\footnotesize
-  .\textbackslash .venv\textbackslash Scripts\textbackslash python.exe code\textbackslash run\_all.py
+  .\textbackslash .venv\textbackslash Scripts\textbackslash python.exe code\textbackslash run\_all.py --output-dir recheck
   }
-  \item 将新生成的 6 个 PDF 图文件复制到“报告Latex源代码”目录下的 \texttt{figures/} 文件夹。在 \texttt{report.tex} 所在目录连续执行两次以下命令，生成报告并更新交叉引用。
+  \item 使用同一环境运行上一级目录的 \texttt{check\_results.py}，核对四级网格的临界值及风险区占比。将 \texttt{recheck/report/figures/} 下的 6 张 PDF 图复制至报告源文件旁的 \texttt{figures/} 目录，在 \texttt{report.tex} 所在目录连续执行两次
   \par\noindent{\ttfamily\footnotesize
   lualatex -interaction=nonstopmode report.tex
   }

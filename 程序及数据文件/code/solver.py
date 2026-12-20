@@ -1,4 +1,4 @@
-"""solver.py - 面向过程的烟囱二维稳态导热离散、求解器与后处理函数库。"""
+"""solver.py - 烟囱二维稳态导热离散、求解器与后处理函数库。"""
 
 import csv
 import time

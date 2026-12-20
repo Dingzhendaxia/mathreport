@@ -106,7 +106,7 @@ def draw_fig5(fig_dir, mesh_base, Tg_base, grad_base, m_base, est_1d, T_dew, y_d
     # (b) 内壁沿程温度分布（纯黑白统一线宽 lw=1.35，直角黑框图例）
     ax_p.plot(y_in, T_in_prof, "-", color="#000000", lw=1.35, label="二维数值解 $T(a, y)$")
     ax_p.axhline(est_1d["T_w_in_1d"], color="#000000", ls="-.", lw=1.35, label="一维平壁估算")
-    ax_p.axhline(T_dew, color="#000000", ls="--", lw=1.35, label="酸露点 ($135\\,^\\circ\\mathrm{C}$)")
+    ax_p.axhline(T_dew, color="#000000", ls="--", lw=1.35, label="酸露点 $135\\,^\\circ\\mathrm{C}$")
     ax_p.axvspan(y_dew, mesh_base["a"], facecolor="none", edgecolor="#000000",
                  hatch="////", lw=0.45, zorder=1, label="结露风险区")
     ax_p.plot([y_dew, 0.40], [T_dew, m_base["T_in_cor"]], "o", color="#000000",
@@ -153,8 +153,8 @@ def draw_fig6(fig_dir, k1_rows, T_dew, sec_root, bis_hist, sec_hist):
 
     ax1.tick_params(right=False)
     l1 = ax1.plot(k1_arr, Tcor_k1, "o-", color="#000000", lw=1.35, ms=4.4,
-                  mfc="white", mew=1.20, zorder=5, label="内部角点温度 $T_{\\mathrm{in,cor}}$")
-    l2 = ax1.axhline(T_dew, color="#000000", ls="-.", lw=1.35, zorder=4, label="酸露点 ($135\\,^\\circ\\mathrm{C}$)")
+                  mfc="white", mew=1.20, zorder=5, label="内壁角点温度 $T_{\\mathrm{in,cor}}$")
+    l2 = ax1.axhline(T_dew, color="#000000", ls="-.", lw=1.35, zorder=4, label="酸露点 $135\\,^\\circ\\mathrm{C}$")
     lr = ax1.plot(sec_root, T_dew, "*", color="#000000", ms=8.5, zorder=8,
                   label="临界点 $k_{1,\\max}$")
     risk_x = np.r_[sec_root, k1_arr[k1_arr > sec_root]]
@@ -163,7 +163,7 @@ def draw_fig6(fig_dir, k1_rows, T_dew, sec_root, bis_hist, sec_hist):
                             hatch="////", lw=0.45, zorder=1, label="结露风险区")
     ax1.set_xlim(0.57, 2.03)
     ax1.set_xlabel("耐火砖导热系数 $k_1\\;(\\mathrm{W/(m\\cdot K)})$")
-    ax1.set_ylabel("内部角点温度 $T_{\\mathrm{in,cor}}\\;(^\\circ\\mathrm{C})$", color="#000000")
+    ax1.set_ylabel("内壁角点温度 $T_{\\mathrm{in,cor}}\\;(^\\circ\\mathrm{C})$", color="#000000")
     ax1.set_ylim(113, 157)
     ax1.grid(True, which="major")
 
@@ -188,7 +188,7 @@ def draw_fig6(fig_dir, k1_rows, T_dew, sec_root, bis_hist, sec_hist):
                  label="二分法")
     ax2.semilogy(it_s, g_s, "s-", ms=4.4, lw=1.35, color="#000000", mfc="white", mew=1.20,
                  label="割线法")
-    ax2.axhline(1e-8, color="#000000", ls=":", lw=1.35, label="目标容差 $10^{-8}\\,^\\circ\\mathrm{C}$")
+    ax2.axhline(1e-8, color="#000000", ls=":", lw=1.35, label="割线法容差 $10^{-8}\\,^\\circ\\mathrm{C}$")
     ax2.set_xlim(0, 20.6)
     ax2.set_xticks(range(0, 21, 2))
     ax2.set_ylim(1e-10, 20.0)
