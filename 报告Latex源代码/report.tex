@@ -83,7 +83,7 @@
   \hline
   \formrow[0.65cm]\textbf{姓名} & \textbf{学号} & \textbf{学院} & \textbf{专业/研究方向} & \centering\arraybackslash\textbf{主要分工} \\
   \hline
-  \formrow[0.58cm] 王亮&260533 &能源与环境学院 &动力工程与工程热物理 &总体方案、控制容积离散、矩阵组装及核心求解程序  \\
+  \formrow[0.58cm] 王亮&260533 &能源与环境学院 &动力工程及工程热物理 &总体方案、控制容积离散、矩阵组装及核心求解程序  \\
   \hline
   \formrow[0.58cm] 安菲&260760 &能源与环境学院 &碳中和科学技术 & 线性方程组求解方法的对比试验，分析残差、迭代次数 \\
   \hline
@@ -103,7 +103,7 @@
 
 \section{实际问题与专业背景}
 
-含硫燃料燃烧产生的烟气中，三氧化硫与水蒸气可形成硫酸蒸气。当烟囱内壁温度低于烟气的硫酸露点（下文简称酸露点）时，硫酸蒸气可能在壁面凝结，长期作用会腐蚀砌体\cite{gb50051}。冬季室外气温低，风又会增强外壁的对流散热，内壁局部温度可能降至酸露点以下。本文取 \(T_{\mathrm{dew}}=135\degC\) 作为算例的结露判据。
+含硫燃料燃烧产生的烟气中，三氧化硫与水蒸气可形成硫酸蒸气。当烟囱内壁温度低于烟气的硫酸露点（下文简称酸露点）时，硫酸蒸气可能在壁面凝结，长期作用会腐蚀墙体\cite{gb50051}。冬季室外气温低，且风会增强外壁的对流散热，内壁局部温度可能降至酸露点以下。本文取 \(T_{\mathrm{dew}}=135\degC\) 作为算例的结露判据。
 
 工程初步校核常用一维平壁模型，按串联热阻估算内壁温度。该模型假定热量沿壁面法向传递，因而无法描述方形烟囱角部的二维热流分布。在角部，热量从较短的内壁段向较长的外壁段扩散，内壁角点的温度可能明显低于直边中点。即使一维估算的壁温高于酸露点，角部仍可能结露。
 
@@ -575,12 +575,13 @@
 {\small\setlength{\bibsep}{2pt}
 
 \begin{thebibliography}{10}
+  \raggedright
   \bibitem{gb50051} 中国冶金建设协会. 烟囱工程技术标准: \mbox{GB/T 50051—2021[S]}. 北京: 中国计划出版社, 2021.
-  \bibitem{tao2019} 陶文铨. 传热学[M]. 5版. 北京: 高等教育出版社, 2019.
+  \bibitem{tao2019} 陶文铨. \mbox{\ltjsetparameter{autoxspacing=false}传热学[M]}. 5版. 北京: 高等教育出版社, 2019.
   \bibitem{bergman2011} BERGMAN T L, LAVINE A S, INCROPERA F P, et al. Fundamentals of heat and mass transfer[M]. 7th ed. Hoboken: John Wiley \& Sons, 2011.
   \bibitem{gb50264} 中国工程建设标准化协会化工分会. 工业设备及管道绝热工程设计规范: \mbox{GB 50264—2013[S]}. 北京: 中国计划出版社, 2013.
   \bibitem{patankar1980} PATANKAR S V. Numerical heat transfer and fluid flow[M]. Washington: Hemisphere Publishing Corporation, 1980.
-  \bibitem{sun2022} 孙志忠, 袁慰平, 闻震初. 数值分析[M]. 4版. 南京: 东南大学出版社, 2022.
+  \bibitem{sun2022} 孙志忠, 袁慰平, 闻震初. \mbox{\ltjsetparameter{autoxspacing=false}数值分析[M]}. 4版. 南京: 东南大学出版社, 2022.
   \bibitem{saad2003} SAAD Y. Iterative methods for sparse linear systems[M]. 2nd ed. Philadelphia: Society for Industrial and Applied Mathematics, 2003.
 \end{thebibliography}}
 
