@@ -8,6 +8,7 @@ from pathlib import Path
 
 CODE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = CODE_DIR.parent
+DEFAULT_OUTPUT_DIR = ROOT_DIR.parent / "build" / "recheck"
 if str(CODE_DIR) not in sys.path:
     sys.path.insert(0, str(CODE_DIR))
 
@@ -15,8 +16,8 @@ from exp1_verify import run_exp1
 from exp2_design import run_exp2
 
 
-def main(output_dir=ROOT_DIR):
-    """在指定目录下生成数据和插图，默认使用课程报告的配套目录。"""
+def main(output_dir=DEFAULT_OUTPUT_DIR):
+    """在独立目录下生成复算数据和插图。"""
     t0 = time.perf_counter()
     data_dir = output_dir / "data"
     fig_dir = output_dir / "report" / "figures"
@@ -44,6 +45,6 @@ def main(output_dir=ROOT_DIR):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=ROOT_DIR,
-                        help="输出根目录，默认写入程序及数据文件目录")
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR,
+                        help="输出根目录，默认为项目根目录下的 build/recheck")
     main(parser.parse_args().output_dir.resolve())

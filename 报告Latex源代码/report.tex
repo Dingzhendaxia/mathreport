@@ -592,7 +592,7 @@
 {\small
 \subsection*{A.1　程序与数据清单}
 
-以下路径均相对于程序及数据文件目录。脚本 \texttt{code/solver.py} 负责装配、求解与后处理，\texttt{code/exp1\_verify.py} 负责网格和求解器验证，\texttt{code/exp2\_design.py} 负责风险分析与求根。\texttt{code/run\_all.py} 依次执行两项试验，生成图~\ref{fig:geometry} 至图~\ref{fig:k1_root} 及表~\ref{tab:data_files} 所列的 9 个数据文件。
+以下路径均相对于程序及数据文件目录。脚本 \texttt{code/solver.py} 负责装配、求解与后处理，\texttt{code/exp1\_verify.py} 负责网格和求解器验证，\texttt{code/exp2\_design.py} 负责风险分析与求根。\texttt{code/run\_all.py} 依次执行两项试验，生成图~\ref{fig:geometry} 至图~\ref{fig:k1_root} 及表~\ref{tab:data_files} 所列的 9 个数据文件。\texttt{code/check\_results.py} 独立复核存档结果。
 
 \begin{table}[H]
   \centering
@@ -629,7 +629,7 @@
   \par\noindent{\ttfamily\footnotesize
   .\textbackslash .venv\textbackslash Scripts\textbackslash python.exe code\textbackslash run\_all.py --output-dir recheck
   }
-  \item 使用同一环境运行上一级目录的 \texttt{check\_results.py}，核对四级网格的临界值及风险区占比。将 \texttt{recheck/report/figures/} 下的 6 张 PDF 图复制至报告源文件旁的 \texttt{figures/} 目录，在 \texttt{report.tex} 所在目录连续执行两次
+  \item 使用同一环境运行 \texttt{code/check\_results.py}，核对四级网格的临界值及风险区占比。将 \texttt{recheck/report/figures/} 下的 6 张 PDF 图复制至报告源文件旁的 \texttt{figures/} 目录，在 \texttt{report.tex} 所在目录连续执行两次
   \par\noindent{\ttfamily\footnotesize
   lualatex -interaction=nonstopmode report.tex
   }

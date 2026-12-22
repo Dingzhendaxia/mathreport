@@ -1,13 +1,11 @@
-"""从本目录运行。用稀疏直接解复核存档根，并检查内壁最低温度、风险区和能量平衡。"""
+"""用稀疏直接解复核存档根，并检查内壁最低温度、风险区和能量平衡。"""
 from pathlib import Path
 import json
-import sys
 import numpy as np
 from scipy.sparse.linalg import spsolve
-
-base = Path(__file__).resolve().parent / "程序及数据文件"
-sys.path.insert(0, str(base / "code"))
 from solver import build_chimney_mesh, assemble_chimney
+
+base = Path(__file__).resolve().parent.parent
 
 data = json.loads((base / "data/summary.json").read_text(encoding="utf-8"))
 for row in data["exp2"]["critical_k1"]["grids"]:

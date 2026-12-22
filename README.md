@@ -1,57 +1,56 @@
 # 方形工业烟囱二维稳态导热数值分析与防酸结露设计
 
-[提交版 PDF](报告Latex源代码/report.pdf) 共 17 页。本地根目录的 6班6组课程报告.pdf 与此文件同步。要看计算依据，先打开 [试验汇总](程序及数据文件/data/summary.json)，再按下表定位代码。
+本项目以单层耐火砖方形工业烟囱为例，采用二维稳态导热模型和顶点中心控制容积法计算温度场，比较线性求解方法并验证离散误差，再用二分法与割线法确定防酸结露所需的临界导热系数。基准工况下，10 mm 工作网格的内壁角点温度为 124.75 ℃，结露风险区占内壁周长的 5.62%。
 
-[课程报告视频讲稿](课程报告视频讲稿.md) 目标时长 7 分 15 秒。[录屏版讲稿](课程报告视频讲稿-录屏版.md) 目标时长 7 分 35 秒，含附录和程序演示提示。两版均按提交版页码定位。
+## 文件说明
 
-## 文件用途
-
-| 位置 | 用途 |
+| 文件或目录 | 用途 |
 | --- | --- |
-| [报告Latex源代码](报告Latex源代码/) | report.tex、编译结果 report.pdf 和编译用的 figures/ |
-| [程序及数据文件](程序及数据文件/README.md) | code/ 存放程序，data/ 存放 8 张 CSV 表和汇总文件，report/figures/ 存放 6 组 PDF、PNG 图 |
-| 参考资料/ | 本地《传热学》教材，未纳入 Git |
-| .venv/ | 本机 Python 环境，提交报告时无需打包 |
+| `6班6组课程报告.pdf` | 提交包内的 17 页课程报告，仓库对应文件为 [report.pdf](报告Latex源代码/report.pdf) |
+| `报告Latex源代码/report.tex` | 报告 LaTeX 源码，编译生成 `report.pdf` |
+| `报告Latex源代码/figures/` | 报告引用的 6 张 PDF 插图，依次为几何计算域、典型控制容积、收敛性、求解器对比、温度场与梯度、参数扫描与求根 |
+| `课程报告视频讲稿.md`、`课程报告视频讲稿-录屏版.md` | 普通讲解与录屏版讲稿 |
+| `课程报告视频讲解脚本与讲稿.md` | 视频分镜、讲解脚本与录制指导 |
+| `程序及数据文件/code/solver.py` | 网格、控制容积离散、线性求解、后处理和求根算法 |
+| `程序及数据文件/code/exp1_verify.py` | 解析解验证、网格收敛性和求解器对比 |
+| `程序及数据文件/code/exp2_design.py` | 基准工况分析、导热系数扫描和临界值求根 |
+| `程序及数据文件/code/run_all.py` | 执行两项试验，生成数据和插图 |
+| `程序及数据文件/code/check_results.py` | 用稀疏直接法独立复核存档数据 |
+| `程序及数据文件/code/requirements.txt` | Python 依赖版本清单 |
 
-## 从报告找到代码
+`程序及数据文件/data/` 中保存报告使用的原始计算结果。
 
-| 报告内容 | 对应函数 | 看什么 |
-| --- | --- | --- |
-| 第 3 节与第 4.1 节，图 1–2 | [solver.py](程序及数据文件/code/solver.py) 的 build_chimney_mesh、assemble_chimney | 取四分之一截面，按节点热平衡组装 A T = b |
-| 第 9 至 10 页，表 2、表 3 与图 3 | [exp1_verify.py](程序及数据文件/code/exp1_verify.py) 的 verify_smooth_solution、check_grid_independence | 方板有解析解，可直接算误差。烟囱用网格加密和外推检查角点温度与散热量 |
-| 第 11 至 12 页，表 4、表 5 与图 4 | compare_solvers | 用 SciPy 参考解估计代数误差，观察仅看相邻步差会怎样影响停机判断 |
-| 第 13 页，表 6 与图 5 | [exp2_design.py](程序及数据文件/code/exp2_design.py) 的 estimate_1d_wall、run_exp2、dew_region | 一维内壁估温 150.70 ℃，二维内壁角点只有 124.75 ℃，低于设定酸露点 135 ℃ |
-| 第 14 至 15 页，图 6 与表 7 | sweep_k1、g_k1 和 solver.py 中的 bisection、secant | 令角点温度减去 135 ℃ 等于零。在 0.01 m 网格和报告工况下，临界导热系数约为 0.9092 W/(m·K)，加密至 0.00125 m 后约为 0.8983 W/(m·K) |
-| 第 4.5 节，表 7 | [check_results.py](check_results.py) | 用稀疏直接法复核存档根、内壁最低温度、热量平衡与风险区占比 |
+| 文件 | 用途 |
+| --- | --- |
+| `summary.json` | 试验汇总及四级网格临界值 |
+| `exp1_smooth_convergence.csv` | 光滑算例误差和收敛阶 |
+| `exp1_grid_independence.csv` | 烟囱网格收敛性和热量平衡 |
+| `exp1_solvers_N561.csv`、`exp1_solvers_N2121.csv` | 两种网格规模下的求解器性能 |
+| `exp1_false_convergence.csv` | 不同迭代停止判据的比较 |
+| `exp2_sweep_k1.csv` | 导热系数扫描结果 |
+| `exp2_root_bisection.csv`、`exp2_root_secant.csv` | 两种求根方法的迭代记录 |
 
-## 如何读计算结果
+## Python 运行方法
 
-基准导热系数为 1.40 W/(m·K)，设定酸露点为 135 ℃。10 mm 工作网格有 2121 个节点，内壁直边中点温度为 150.35 ℃，角点低于露点 10.25 ℃。单位高度散热量为 3196.18 W/m，比按内壁周长折算的一维结果高 13.65%。
-
-- **网格验证**采用 40、20、10、5 mm 四级网格。用后三套网格外推，角点温度和散热量的观测阶分别为 1.523 和 1.875，工作网格与外推值分别相差 0.18 ℃ 和 0.026%。
-- **线性求解**在 2121 个节点上，求解器对比、基准温度场和网格验证的 CG 容差分别为 10⁻¹⁰、10⁻¹¹、10⁻¹²，对应 181、187、197 步。方板检验取 10⁻¹³，扫描和求根中的线性求解取 10⁻¹¹。
-- **临界值求根**时，二分法第 20 步以区间半宽达标停止，温度残差为 4.42×10⁻⁶ ℃，未达到 10⁻⁷ ℃ 的验收要求。割线法更新 4 次，未舍入根的残差为 5.06×10⁻¹⁰ ℃，满足其内部容差 10⁻⁸ ℃。
-
-| 步长 / mm | 节点数 | 基准风险周长占比 | 临界导热系数 / [W/(m·K)] | 固定 0.9092 W/(m·K) 回代的角点温度 / ℃ |
-| ---: | ---: | ---: | ---: | ---: |
-| 10 | 2121 | 5.62% | 0.9092 | 135.0010 |
-| 5 | 8241 | 5.59% | 0.9016 | 134.8112 |
-| 2.5 | 32481 | 5.58% | 0.8991 | 134.7478 |
-| 1.25 | 128961 | 5.58% | 0.8983 | 134.7283 |
-
-风险占比由复核脚本在基准工况下计算。后两列来自汇总文件的 `exp2.critical_k1.grids`。按未舍入根计算，工作网格的临界值比最细网格高约 1.22%。实际选材还需按烟气成分和换热条件复核并留出安全裕量。
-
-## 在项目根目录复现
-
-使用现有环境，在 PowerShell 中运行以下命令。结果写入 build/recheck/，可与报告配套数据对照。
+使用 Python 3.10。在项目根目录下通过 PowerShell 运行。
 
 ```powershell
-.\.venv\Scripts\python.exe .\程序及数据文件\code\run_all.py --output-dir .\build\recheck
-.\.venv\Scripts\python.exe .\check_results.py
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r '.\程序及数据文件\code\requirements.txt'
+.\.venv\Scripts\python.exe '.\程序及数据文件\code\run_all.py'
+.\.venv\Scripts\python.exe '.\程序及数据文件\code\check_results.py'
 ```
 
-第二条命令读取项目内存档数据，将直接法复核结果打印到终端。第一条命令若省略 `--output-dir` 会更新程序目录内的同名数据与插图。求解耗时随机器负载变化。安装依赖及各表字段用途见[程序说明](程序及数据文件/README.md)。
+主程序默认将复算数据和插图写入 `build/recheck/`，原始数据及报告插图仍保存在各自目录。复核脚本读取存档数据，检查四级网格结果及 15 个扫描点。单次求解计时可能随设备和系统负载变化。
 
-## 更新报告
+## LaTeX 编译方法
 
-程序输出和 LaTeX 插图分开保存。需要更新报告时，先核对数据与正文表格，再把本次输出的 report/figures/ 中 6 张 PDF 复制到报告Latex源代码/figures/。在 report.tex 所在目录执行两次 `lualatex -interaction=nonstopmode report.tex`，检查 report.pdf 后再更新根目录提交版。程序不会自动改写正文数值。
+在 Windows 下安装 TeX Live 或其他含 LuaLaTeX、CTeX 的发行版，并使用系统中文字体。在项目根目录下运行。
+
+```powershell
+Set-Location '报告Latex源代码'
+lualatex -interaction=nonstopmode -halt-on-error report.tex
+lualatex -interaction=nonstopmode -halt-on-error report.tex
+```
+
+源码引用 `figures/` 中已提供的插图，可直接编译。若采用复算结果更新报告，先核对数据与正文，再用 `build/recheck/report/figures/` 中相应的 PDF 插图替换报告插图。编译后可将 `report.pdf` 更新为根目录的提交版 PDF。
